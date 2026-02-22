@@ -1,0 +1,4638 @@
+{
+  "workflows": [
+    {
+      "workflow_id": "ohio_w2_itemized_2024",
+      "title": "Ohio 2024 IT-1040 (W2, Itemized, Married)",
+      "task_type": "tax_filing",
+      "state": "ohio",
+      "year": 2024,
+      "description": "Complete Ohio state income tax filing for W2 employees with itemized deductions filing married jointly. Handles local tax jurisdiction, Ohio-specific deductions, and credit calculations.",
+      "token_cost": 200,
+      "execution_tokens": 800,
+      "rating": 4.8,
+      "usage_count": 47,
+      "tags": [
+        "tax",
+        "ohio",
+        "w2",
+        "itemized",
+        "married"
+      ],
+      "requirements": [
+        "W2 forms",
+        "itemized deduction records",
+        "local tax jurisdiction",
+        "federal return"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Ohio requires local tax jurisdiction code - agents often miss this critical detail",
+          "action": "web_search",
+          "query": "Ohio local tax jurisdiction code for {user_city}",
+          "extract": "jurisdiction_code",
+          "validation": "Must be 4-digit code",
+          "edge_case": "If city has multiple jurisdictions, use primary residence address"
+        },
+        {
+          "step": 2,
+          "thought": "Calculate Ohio AGI - differs from federal due to state-specific adjustments",
+          "action": "calculate",
+          "formula": "ohio_agi = federal_agi - state_pension_contributions - ohio_529_contributions",
+          "ohio_specific": "Ohio does NOT have the $10k SALT cap that federal has. Can deduct full property tax.",
+          "validation": "ohio_agi should be within 5% of federal_agi unless significant pension contributions"
+        },
+        {
+          "step": 3,
+          "thought": "Itemized deductions calculation for Ohio",
+          "action": "calculate",
+          "inputs": [
+            "{mortgage_interest}",
+            "{property_tax}",
+            "{charitable_contributions}"
+          ],
+          "formula": "ohio_itemized = mortgage_interest + property_tax + charitable + medical_over_threshold",
+          "threshold": "Medical expenses only deductible if > 7.5% of AGI",
+          "ohio_note": "Ohio allows full property tax deduction (no federal SALT cap applies)"
+        },
+        {
+          "step": 4,
+          "thought": "Compare itemized vs standard deduction",
+          "action": "compare",
+          "standard_deduction_2024": 9050,
+          "decision": "Use itemized if total > $9,050 (married filing jointly)",
+          "edge_case": "Some taxpayers benefit from itemizing on state even if taking standard federally"
+        },
+        {
+          "step": 5,
+          "thought": "Calculate Ohio tax liability using graduated brackets",
+          "action": "calculate",
+          "brackets_2024": {
+            "0-26050": "0%",
+            "26051-100000": "2.765%",
+            "100001-115300": "3.226%",
+            "115301+": "3.688%"
+          },
+          "formula": "Apply graduated rates to ohio_taxable_income",
+          "validation": "Tax should be roughly 2-3.5% of Ohio AGI for most filers"
+        },
+        {
+          "step": 6,
+          "thought": "Apply Ohio tax credits",
+          "action": "check_credits",
+          "available_credits": [
+            "Joint filing credit ($650 if married filing jointly)",
+            "Dependent care credit",
+            "Retirement income credit (if 65+)",
+            "Ohio resident credit (if paid tax to another state)"
+          ],
+          "automatic": "Joint filing credit is automatic for MFJ status"
+        },
+        {
+          "step": 7,
+          "thought": "Calculate local tax (RITA/CCA)",
+          "action": "calculate",
+          "local_rate": "Varies by jurisdiction (typically 1-3%)",
+          "formula": "local_tax = ohio_agi * local_tax_rate",
+          "withholding": "Credit for local tax withheld on W2 box 19",
+          "edge_case": "If worked in different jurisdiction than residence, may need to file multiple local returns"
+        },
+        {
+          "step": 8,
+          "thought": "Verify W2 box entries match calculations",
+          "action": "validate",
+          "checks": [
+            "W2 box 1 (federal wages) matches federal return",
+            "W2 box 16 (state wages) matches Ohio return",
+            "W2 box 17 (state tax withheld) is credited",
+            "W2 box 19 (local tax withheld) is credited"
+          ],
+          "common_error": "Agents sometimes forget to credit box 19 local withholding"
+        },
+        {
+          "step": 9,
+          "thought": "Determine refund or amount owed",
+          "action": "calculate",
+          "formula": "refund = (ohio_tax_withheld + local_tax_withheld) - (ohio_tax_liability + local_tax_liability)",
+          "decision": "If positive: refund. If negative: payment due",
+          "ohio_note": "Ohio allows direct deposit for refunds (provide routing/account)"
+        },
+        {
+          "step": 10,
+          "thought": "Generate IT-1040 form with all schedules",
+          "action": "fill_form",
+          "form": "IT-1040",
+          "required_schedules": [
+            "Schedule A (itemized deductions)",
+            "IT-1040 page 2 (credits)"
+          ],
+          "signature": "Both spouses must sign for MFJ",
+          "filing_options": [
+            "Mail",
+            "Ohio e-file",
+            "Free file alliance software"
+          ]
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Taxpayer moved mid-year",
+          "handling": "File part-year resident return, prorate income by days in Ohio",
+          "form": "IT-1040 with part-year checkbox"
+        },
+        {
+          "scenario": "Worked remotely for out-of-state employer",
+          "handling": "Ohio taxes all income earned while Ohio resident, even if employer is elsewhere",
+          "credit": "May get credit for tax paid to employer's state"
+        },
+        {
+          "scenario": "Self-employment income in addition to W2",
+          "handling": "Add Schedule C income to Ohio return, calculate additional local tax",
+          "note": "This workflow assumes W2 only - refer to self-employed workflow"
+        }
+      ],
+      "domain_knowledge": [
+        "Ohio has NO state-level earned income tax credit (unlike federal)",
+        "Ohio taxes retirement income but has senior exemption if 65+",
+        "Local taxes (RITA/CCA) are separate filing, due April 15 same as state",
+        "Ohio does not recognize federal SALT cap - can deduct full property tax",
+        "State-issued refund bonds can be cashed at Ohio banks"
+      ],
+      "estimated_time_saved": "Saves 45 minutes of research on Ohio-specific rules",
+      "token_comparison": {
+        "from_scratch": 3200,
+        "with_workflow": 1000,
+        "savings_percent": 69
+      },
+      "avg_tokens_without": 15000,
+      "avg_tokens_with": 4650,
+      "tokens_saved": 10350,
+      "savings_percentage": 69,
+      "price_tokens": 1981,
+      "pricing": {
+        "base_price": 1981,
+        "quality_multiplier": 1.276,
+        "market_rate": 1938.5,
+        "roi_percentage": 522.5,
+        "breakdown": "Base: 1552 (15% of 10,350 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 1981 tokens"
+      }
+    },
+    {
+      "workflow_id": "ma_due_diligence_vdr_scanner_2026",
+      "title": "M&A Due Diligence VDR Scanner (Legal & Financial Risks)",
+      "task_type": "legal_finance_audit",
+      "domain": "corporate_law",
+      "description": "Automated analysis of Virtual Data Rooms (VDR) for Mergers & Acquisitions. Scans thousands of documents to flag Change of Control clauses, undisclosed litigation, IP assignment issues, and financial irregularities.",
+      "token_cost": 850,
+      "execution_tokens": 4500,
+      "rating": 4.9,
+      "usage_count": 142,
+      "tags": [
+        "legal",
+        "finance",
+        "mergers_acquisitions",
+        "due_diligence",
+        "risk_assessment"
+      ],
+      "requirements": [
+        "VDR Access (Intralinks/Datasite)",
+        "Target Company Org Chart",
+        "Materiality Threshold"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Ingest VDR index and map folder structure to diligence checklist",
+          "action": "map_vdr_structure",
+          "categories": [
+            "Corporate",
+            "Contracts",
+            "IP",
+            "Employment",
+            "Litigation",
+            "Financials",
+            "Tax"
+          ],
+          "gap_analysis": "Identify missing critical folders (e.g., 'No Cap Table found')",
+          "output": "Diligence Request List (DRL) for missing items"
+        },
+        {
+          "step": 2,
+          "thought": "Analyze Material Contracts for 'Change of Control' (CoC) provisions",
+          "action": "scan_coc",
+          "search_terms": [
+            "assignment",
+            "change of control",
+            "termination upon merger",
+            "successor in interest"
+          ],
+          "risk_flag": "Contracts requiring counterparty consent to transfer (can kill the deal)",
+          "output_table": "Contract Name | Counterparty | CoC Clause | Consent Required (Y/N)"
+        },
+        {
+          "step": 3,
+          "thought": "Verify Intellectual Property (IP) Chain of Title",
+          "action": "audit_ip_assignments",
+          "documents": [
+            "Employee PIIA Agreements",
+            "Contractor IP Assignments",
+            "Open Source Logs"
+          ],
+          "red_flag": "Key developers missing signed PIIA (Proprietary Information and Inventions Agreement)",
+          "validation": "Cross-reference GitHub contributors with signed HR agreements"
+        },
+        {
+          "step": 4,
+          "thought": "Scan for Undisclosed Litigation or Threats",
+          "action": "litigation_search",
+          "keywords": [
+            "cease and desist",
+            "subpoena",
+            "plaintiff",
+            "settlement agreement",
+            "demand letter"
+          ],
+          "context": "Distinguish between standard patent troll letters vs material lawsuits",
+          "database_check": "Cross-check Pacer/CourtListener for docket hits against company name"
+        },
+        {
+          "step": 5,
+          "thought": "Financial Anomaly Detection (Revenue Recognition)",
+          "action": "audit_financials",
+          "focus": "ASC 606 Revenue Recognition compliance",
+          "check": "Compare 'Bookings' vs 'Revenue' in monthly financials vs Bank Statements",
+          "red_flag": "Stuffing channel (booking revenue before delivery) in Q4"
+        },
+        {
+          "step": 6,
+          "thought": "Generate Red Flag Report for Investment Committee",
+          "action": "generate_report",
+          "format": "Traffic Light System (Red/Yellow/Green)",
+          "sections": [
+            "Deal Killers",
+            "Valuation Adjustments",
+            "Post-Closing Remediation"
+          ],
+          "summary": "Executive summary of top 5 risks identified"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Target uses non-standard foreign law contracts",
+          "handling": "Route to 'Jurisdiction Specific Agent' (e.g., UK Law Module) or flag for local counsel review",
+          "alert": "Jurisdiction Mismatch: Contracts governed by laws of [Country]"
+        },
+        {
+          "scenario": "VDR contains scanned/handwritten documents",
+          "handling": "Trigger 'High-Fidelity OCR' pipeline before analysis (adds time/cost)",
+          "quality_check": "Flag unreadable docs for re-upload request"
+        }
+      ],
+      "domain_knowledge": [
+        "Change of Control consents in customer contracts can delay closing by weeks",
+        "Open Source License violations (GPL v3 in proprietary code) can devalue software assets to zero",
+        "409A Valuation consistency is critical for tax liability in stock-based comp"
+      ],
+      "pricing": {
+        "base_price": 4760,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 1232.0,
+        "breakdown": "Base: 3696 (15% of 24,640 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 32000,
+      "avg_tokens_with": 7360,
+      "tokens_saved": 24640,
+      "savings_percentage": 77,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "legacy_monolith_microservices_extractor",
+      "title": "Legacy Monolith to Microservices Extraction Planner",
+      "task_type": "software_architecture",
+      "domain": "devops_modernization",
+      "description": "Analyzes legacy codebases (Java/C#), identifies bounded contexts, maps dependencies, and generates a strangler fig migration plan to extract microservices safely.",
+      "token_cost": 420,
+      "execution_tokens": 1800,
+      "rating": 4.7,
+      "usage_count": 89,
+      "tags": [
+        "refactoring",
+        "microservices",
+        "architecture",
+        "java",
+        "dotnet",
+        "cloud_native"
+      ],
+      "requirements": [
+        "Source Code Repository",
+        "Database Schema",
+        "Access Logs (optional)"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Static Code Analysis to build Dependency Graph",
+          "action": "analyze_dependencies",
+          "tool": "Graph Theory Analysis",
+          "output": "Coupling Matrix (Afferent/Efferent coupling)",
+          "goal": "Identify 'God Classes' and highly coupled modules that are hard to extract"
+        },
+        {
+          "step": 2,
+          "thought": "Identify Domain Boundaries (Bounded Contexts)",
+          "action": "domain_driven_design_map",
+          "heuristics": [
+            "Linguistic Analysis (class names)",
+            "Transactional Boundaries",
+            "Data Ownership"
+          ],
+          "proposal": "Candidate Services: [Catalog, Cart, Identity, Pricing, Inventory]"
+        },
+        {
+          "step": 3,
+          "thought": "Database Decomposition Strategy",
+          "action": "analyze_schema",
+          "check": "Foreign Key constraints across proposed service boundaries",
+          "problem": "Shared Tables (the 'Integration Database' anti-pattern)",
+          "solution": "Propose 'Database per Service' with data replication or dual-write strategy during migration"
+        },
+        {
+          "step": 4,
+          "thought": "Define API Contracts (OpenAPI/Swagger)",
+          "action": "generate_contracts",
+          "input": "Existing internal method calls between modules",
+          "output": "REST/gRPC interface definitions for new services",
+          "validation": "Ensure payload sizes are suitable for network calls (avoid chatty interfaces)"
+        },
+        {
+          "step": 5,
+          "thought": "Create Strangler Fig Migration Plan",
+          "action": "plan_migration",
+          "phases": [
+            "Phase 1: Put Monolith behind API Gateway",
+            "Phase 2: Extract 'Edge' service (lowest dependency) - e.g., Notifications",
+            "Phase 3: Route traffic to new service via Gateway",
+            "Phase 4: Remove old code from Monolith"
+          ]
+        },
+        {
+          "step": 6,
+          "thought": "Estimate Cloud Infrastructure Costs",
+          "action": "cost_projection",
+          "comparison": "Monolith Hosting (1 huge instance) vs Microservices (20 small containers + Orchestration + Network overhead)",
+          "warning": "Microservices usually increase infrastructure cost but increase developer velocity"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Distributed Transactions (ACID requirements)",
+          "handling": "Flag functionality requiring SAGA Pattern or Two-Phase Commit (2PC). Warn about complexity.",
+          "recommendation": "Eventual consistency where possible"
+        },
+        {
+          "scenario": "Circular Dependencies",
+          "handling": "Cannot extract until cycle is broken. Suggest refactoring plan to introduce Interface or Event Bus."
+        }
+      ],
+      "domain_knowledge": [
+        "The 'Strangler Fig' pattern is the only safe way to migrate live systems",
+        "Network latency will replace in-memory method call speed - performance budget is needed",
+        "Conway's Law: The architecture will mirror the organization structure"
+      ],
+      "pricing": {
+        "base_price": 4088,
+        "quality_multiplier": 1.264,
+        "market_rate": null,
+        "roi_percentage": 1078.0,
+        "breakdown": "Base: 3234 (15% of 21,560 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 28000,
+      "avg_tokens_with": 6440,
+      "tokens_saved": 21560,
+      "savings_percentage": 77,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "clinical_trial_patient_screening_hipaa",
+      "title": "Clinical Trial Patient Screening & Matching (HIPAA Compliant)",
+      "task_type": "medical_research",
+      "domain": "healthcare_lifesciences",
+      "description": "Matches Electronic Health Records (EHR) against complex clinical trial inclusion/exclusion criteria. Identifies eligible candidates for Oncology/Cardiology trials while maintaining strict patient privacy.",
+      "token_cost": 500,
+      "execution_tokens": 1100,
+      "rating": 4.9,
+      "usage_count": 215,
+      "tags": [
+        "medical",
+        "clinical_trials",
+        "patient_recruitment",
+        "oncology",
+        "hipaa"
+      ],
+      "requirements": [
+        "De-identified EHR Dataset",
+        "Trial Protocol (Inclusion/Exclusion)",
+        "IRB Approval Code"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Parse Trial Protocol for Eligibility Criteria",
+          "action": "extract_criteria",
+          "inputs": "ClinicalTrials.gov text or PDF Protocol",
+          "outputs": {
+            "inclusion": [
+              "Age > 18",
+              "Histologically confirmed Stage IV NSCLC",
+              "EGFR mutation positive"
+            ],
+            "exclusion": [
+              "Brain metastases",
+              "Prior immunotherapy",
+              "Creatinine clearance < 40 mL/min"
+            ]
+          }
+        },
+        {
+          "step": 2,
+          "thought": "Normalize Patient Data (OMOP CDM)",
+          "action": "data_standardization",
+          "standard": "OHDSI OMOP Common Data Model",
+          "mapping": "Map local lab codes to LOINC, diagnoses to ICD-10/SNOMED",
+          "reason": "Ensure 'High Blood Pressure' matches 'Hypertension' codes"
+        },
+        {
+          "step": 3,
+          "thought": "Execute Structured Query Matching (Layer 1)",
+          "action": "sql_filtering",
+          "filters": [
+            "Age",
+            "Gender",
+            "Diagnosis Codes"
+          ],
+          "goal": "Fast filter to remove obvious non-matches (Reduce search space by 90%)"
+        },
+        {
+          "step": 4,
+          "thought": "Unstructured Note Analysis (NLP) (Layer 2)",
+          "action": "analyze_clinical_notes",
+          "target": "Exclusion criteria often buried in text (e.g., 'patient reports history of alcohol abuse', 'ECOG performance status 2')",
+          "technique": "BioBERT Named Entity Recognition (NER)",
+          "negation_detection": "Ensure 'No evidence of metastasis' is not flagged as 'metastasis'"
+        },
+        {
+          "step": 5,
+          "thought": "Temporal Logic Check",
+          "action": "check_timelines",
+          "logic": "Criteria: 'No chemotherapy within last 4 weeks'.",
+          "check": "Date of last chemo infusion vs Current Date",
+          "validation": "Ensure Washout periods are respected"
+        },
+        {
+          "step": 6,
+          "thought": "Generate Candidate List & Physician Letters",
+          "action": "generate_output",
+          "format": "Secure Dashboard List",
+          "artifact": "Draft 'Pre-screening Note' for Investigator to review",
+          "privacy": "Output only MRN (Medical Record Number), no Names"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Ambiguous criteria (e.g., 'Adequate organ function')",
+          "handling": "Map to specific lab value thresholds defined in Common Terminology Criteria for Adverse Events (CTCAE)",
+          "default": "Flag for Manual Review if thresholds missing"
+        },
+        {
+          "scenario": "Patient deceased",
+          "handling": "Check 'Death Registry' or latest encounter date > 6 months ago. Mark as 'Deceased/Lost to Follow-up'"
+        }
+      ],
+      "domain_knowledge": [
+        "Recruitment failure is the #1 reason clinical trials fail",
+        "ECOG Performance Status is rarely coded, almost always in free text notes",
+        "Genomic data (EGFR, KRAS, ALK) is critical for modern oncology trials"
+      ],
+      "pricing": {
+        "base_price": 3818,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 988.0,
+        "breakdown": "Base: 2964 (15% of 19,760 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 26000,
+      "avg_tokens_with": 6240,
+      "tokens_saved": 19760,
+      "savings_percentage": 76,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "supply_chain_predictive_inventory_q4",
+      "title": "Supply Chain Predictive Inventory Optimization (Q4 Peak)",
+      "task_type": "logistics_planning",
+      "domain": "supply_chain",
+      "description": "Predicts inventory needs for Q4 peak season using historical sales, macro-economic indicators, weather patterns, and supplier lead times. Generates POs to prevent stockouts and overstock.",
+      "token_cost": 350,
+      "execution_tokens": 1200,
+      "rating": 4.8,
+      "usage_count": 302,
+      "tags": [
+        "logistics",
+        "inventory",
+        "forecasting",
+        "retail",
+        "operations"
+      ],
+      "requirements": [
+        "Sales History (3 yrs)",
+        "Supplier Lead Times",
+        "Marketing Calendar"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Cleanse and Baseline Historical Data",
+          "action": "data_preprocessing",
+          "adjustments": [
+            "Remove stockout periods (don't train on zero sales)",
+            "Normalize for 'Black Swan' events (e.g., COVID spikes)"
+          ],
+          "output": "Cleaned Time Series Data"
+        },
+        {
+          "step": 2,
+          "thought": "Integrate External Signals (Causal Factors)",
+          "action": "enrich_data",
+          "signals": [
+            "Macro: Consumer Confidence Index",
+            "Weather: La Ni\u00f1a forecast (affects winter gear)",
+            "Marketing: Planned Ad Spend for Q4"
+          ],
+          "correlation_check": "Determine which external factors actually drive sales for this SKU"
+        },
+        {
+          "step": 3,
+          "thought": "Generate Demand Forecast (Ensemble Model)",
+          "action": "run_forecast",
+          "models": [
+            "Prophet",
+            "XGBoost",
+            "ARIMA"
+          ],
+          "horizon": "16 weeks (Sep-Dec)",
+          "output": "P50, P90, and P99 Demand Scenarios"
+        },
+        {
+          "step": 4,
+          "thought": "Calculate Safety Stock & Reorder Points",
+          "action": "inventory_math",
+          "formula": "Safety Stock = Z * std_dev_demand * sqrt(lead_time)",
+          "variable_lead_time": "Account for port congestion (add 14 days buffer for ocean freight)",
+          "service_level": "Target 98% instock for 'A' items, 95% for 'B' items"
+        },
+        {
+          "step": 5,
+          "thought": "Generate Purchase Orders (POs)",
+          "action": "create_pos",
+          "constraint": "Minimum Order Quantities (MOQ) and Container utilization",
+          "optimization": "Round up to full pallet/container to save freight cost",
+          "split": "Split orders: 70% Ocean (cheap, slow), 30% Air (fast, expensive) for flexibility"
+        },
+        {
+          "step": 6,
+          "thought": "Cash Flow Analysis",
+          "action": "finance_check",
+          "projection": "Estimated spend vs available Working Capital / Credit Line",
+          "warning": "If spend > credit limit, recommend prioritizing 'A' SKUs"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Supplier Force Majeure (Factory fire/strike)",
+          "handling": "Trigger 'Alternate Sourcing' workflow. Scan backup supplier database for capacity.",
+          "cost_impact": "Calculate margin erosion from spot-buying"
+        },
+        {
+          "scenario": "New Product Launch (No history)",
+          "handling": "Use 'Reference Product' forecasting. Map demand curve from similar past launch."
+        }
+      ],
+      "domain_knowledge": [
+        "Bullwhip Effect: small fluctuations in retail demand cause massive fluctuations in manufacturing orders",
+        "Cost of Stockout (Lost Sales + Goodwill) usually exceeds Cost of Carrying Inventory for high-margin items",
+        "Q4 logistics surcharges must be factored into landed cost"
+      ],
+      "pricing": {
+        "base_price": 3116,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 814.0,
+        "breakdown": "Base: 2442 (15% of 16,280 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 22000,
+      "avg_tokens_with": 5720,
+      "tokens_saved": 16280,
+      "savings_percentage": 74,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "seo_topic_cluster_authority_builder",
+      "title": "SEO Topic Cluster & Authority Map Builder",
+      "task_type": "marketing_content",
+      "domain": "digital_marketing",
+      "description": "Architects a complete SEO content strategy. Identifies a 'Pillar Page' topic, generates 20+ support article ideas (Cluster Content), maps internal linking, and creates content briefs based on SERP analysis.",
+      "token_cost": 180,
+      "execution_tokens": 850,
+      "rating": 4.6,
+      "usage_count": 520,
+      "tags": [
+        "seo",
+        "marketing",
+        "content_strategy",
+        "blogging",
+        "serp"
+      ],
+      "requirements": [
+        "Seed Keyword",
+        "Competitor URLs",
+        "Target Region"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Analyze SERP Intent for Seed Keyword",
+          "action": "serp_analysis",
+          "keyword": "{seed_keyword}",
+          "intent": "Informational vs Transactional vs Commercial",
+          "competitor_audit": "Extract headers (H1, H2) from top 10 results to understand required depth"
+        },
+        {
+          "step": 2,
+          "thought": "Define 'Pillar Page' Strategy",
+          "action": "create_pillar_brief",
+          "concept": "The ultimate guide covering the topic broadly",
+          "structure": "Definition + History + Benefits + How-to + Future Trends",
+          "url_slug": "/{seed_keyword}-guide"
+        },
+        {
+          "step": 3,
+          "thought": "Generate 'Cluster Content' Ideas (Long-tail)",
+          "action": "keyword_expansion",
+          "sources": [
+            "People Also Ask (PAA)",
+            "Related Searches",
+            "Autocomplete"
+          ],
+          "grouping": "Group keywords by semantic relevance",
+          "output": "List of 10-20 sub-topics (e.g., 'How to X', 'Best tools for X', 'X vs Y')"
+        },
+        {
+          "step": 4,
+          "thought": "Map Internal Linking Structure",
+          "action": "link_graphing",
+          "rule": "Hub-and-Spoke model",
+          "instruction": "Pillar links to all Clusters. All Clusters link back to Pillar. Clusters link to neighbors.",
+          "anchor_text": "Define exact anchor text for each link to maximize relevance signal"
+        },
+        {
+          "step": 5,
+          "thought": "Generate Content Briefs for Writers",
+          "action": "create_briefs",
+          "for_each": "Sub-topic",
+          "include": [
+            "Primary Keyword",
+            "Secondary LSI Keywords",
+            "Target Word Count",
+            "Required Sections (H2s)",
+            "External Authority Links to cite"
+          ]
+        },
+        {
+          "step": 6,
+          "thought": "Gap Analysis vs Competitors",
+          "action": "competitor_gap",
+          "check": "What are competitors writing about that we missed?",
+          "tool": "TF-IDF analysis of competitor content",
+          "add": "Add missing sub-topics to plan"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Zero Search Volume keywords",
+          "handling": "Include if relevant for 'Topical Authority' even if traffic is low. Helps rank the main Pillar.",
+          "tag": "Authority Builder (Low Traffic)"
+        },
+        {
+          "scenario": "Cannibalization Risk",
+          "handling": "Check if existing content already covers these topics. If so, recommend 'Update/Refresh' instead of 'New Post'."
+        }
+      ],
+      "domain_knowledge": [
+        "Google ranks sites with 'Topical Authority' higher than isolated pages",
+        "Internal linking is the most undervalued SEO lever",
+        "Content velocity (publishing frequency) matters for fresh signals"
+      ],
+      "pricing": {
+        "base_price": 2133,
+        "quality_multiplier": 1.252,
+        "market_rate": null,
+        "roi_percentage": 568.0,
+        "breakdown": "Base: 1704 (15% of 11,360 saved) \u2192 Quality adjusted (4.6\u2605): \u00d71.25 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 16000,
+      "avg_tokens_with": 4640,
+      "tokens_saved": 11360,
+      "savings_percentage": 71,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "automated_pentest_webapp_owasp",
+      "title": "Automated Web App Penetration Test (OWASP Top 10)",
+      "task_type": "security_audit",
+      "domain": "cybersecurity",
+      "description": "Performs an authorized automated security scan against a web application. Checks for SQL Injection, XSS, Broken Auth, and Misconfigurations using dynamic analysis (DAST). Generates a remediation report.",
+      "token_cost": 600,
+      "execution_tokens": 2500,
+      "rating": 4.9,
+      "usage_count": 112,
+      "tags": [
+        "security",
+        "pentesting",
+        "owasp",
+        "devsecops",
+        "red_team"
+      ],
+      "requirements": [
+        "Target URL",
+        "Authorized Test Token/Credentials",
+        "Allowed Window"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Reconnaissance & Spidering",
+          "action": "crawl_target",
+          "scope": "Identify all endpoints, forms, and API routes",
+          "exclusion": "Exclude 'Logout' buttons (to keep session alive) and 'Delete' endpoints (safety)",
+          "output": "Site Map and Attack Surface"
+        },
+        {
+          "step": 2,
+          "thought": "Test for Injection Flaws (SQLi/Command)",
+          "action": "injection_fuzzing",
+          "payloads": [
+            "' OR 1=1--",
+            "; ls -la",
+            "{{7*7}}"
+          ],
+          "locations": [
+            "URL parameters",
+            "Form fields",
+            "Headers",
+            "Cookies"
+          ],
+          "monitor": "Look for database errors, time delays, or rendered math results"
+        },
+        {
+          "step": 3,
+          "thought": "Test for Cross-Site Scripting (XSS)",
+          "action": "xss_fuzzing",
+          "types": [
+            "Reflected",
+            "Stored",
+            "DOM-based"
+          ],
+          "payload": "<script>alert('Pentest')</script>",
+          "verification": "Check if payload is executed in browser response (headless chrome)"
+        },
+        {
+          "step": 4,
+          "thought": "Check Authentication & Session Management",
+          "action": "auth_audit",
+          "checks": [
+            "Weak password policy",
+            "No MFA enforcement",
+            "Session fixation",
+            "Cookie flags (Missing Secure/HttpOnly)"
+          ]
+        },
+        {
+          "step": 5,
+          "thought": "Vulnerable Components Scan",
+          "action": "dependency_check",
+          "method": "Fingerprint libraries (React version, jQuery, Bootstrap)",
+          "db_lookup": "Check CVE database for known vulnerabilities in these versions",
+          "result": "Flag outdated libraries with CVSS > 7.0"
+        },
+        {
+          "step": 6,
+          "thought": "Generate Executive & Technical Report",
+          "action": "report_gen",
+          "structure": "Executive Summary (Risk Score) + Technical Details (Reproduction Steps) + Remediation (Code Fixes)",
+          "severity": "Classify findings: Critical, High, Medium, Low, Info"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "WAF (Web Application Firewall) blocking scan",
+          "handling": "Detect 403 Forbidden spikes. Recommend whitelisting scanner IP for accurate 'White Box' testing.",
+          "note": "If testing WAF efficacy, do not whitelist."
+        },
+        {
+          "scenario": "Production Data Danger",
+          "handling": "Strictly limit fuzzing on State-Changing requests (POST/PUT/DELETE). Use 'Safe Mode' by default."
+        }
+      ],
+      "domain_knowledge": [
+        "Automated scanners miss 100% of Business Logic Logic vulnerabilities (e.g., 'buying an item for $0.00')",
+        "Stored XSS is more dangerous than Reflected XSS",
+        "Directory Enumeration often reveals forgotten backup files (.bak, .old) containing secrets"
+      ],
+      "pricing": {
+        "base_price": 4463,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 1155.0,
+        "breakdown": "Base: 3465 (15% of 23,100 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 30000,
+      "avg_tokens_with": 6900,
+      "tokens_saved": 23100,
+      "savings_percentage": 77,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "patent_prior_art_semantic_search",
+      "title": "Patent Prior Art Semantic Search & Invalidation Analysis",
+      "task_type": "legal_research",
+      "domain": "intellectual_property",
+      "description": "Uses semantic vector search to find 'Prior Art' that could invalidate a target patent or blocking patent. Searches USPTO, EPO, WIPO, and non-patent literature (NPL).",
+      "token_cost": 300,
+      "execution_tokens": 1000,
+      "rating": 4.7,
+      "usage_count": 76,
+      "tags": [
+        "legal",
+        "patent",
+        "ip",
+        "research",
+        "prior_art"
+      ],
+      "requirements": [
+        "Target Patent Number or Invention Disclosure",
+        "Technical Field"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Deconstruct Claims into Elements",
+          "action": "claim_parsing",
+          "input": "Patent Claims (usually Claim 1 is independent)",
+          "output": "Element List (e.g., [Element A: 'A rotating arm'], [Element B: 'connected to a hydraulic pump'])",
+          "logic": "To invalidate, Prior Art must contain ALL elements of the claim"
+        },
+        {
+          "step": 2,
+          "thought": "Generate Semantic Search Vectors",
+          "action": "vector_embedding",
+          "model": "Legal-BERT or specialized IP model",
+          "query": "Embed descriptions of the invention elements",
+          "expansion": "Include synonyms (e.g., 'fastener' -> 'screw', 'bolt', 'rivet')"
+        },
+        {
+          "step": 3,
+          "thought": "Search Global Databases",
+          "action": "query_databases",
+          "targets": [
+            "Google Patents",
+            "Espacenet",
+            "IEEE Xplore",
+            "arXiv"
+          ],
+          "filters": [
+            "Date < Priority Date of Target Patent"
+          ],
+          "ranking": "Cosine Similarity Score"
+        },
+        {
+          "step": 4,
+          "thought": "Analyze 'Novelty' and 'Obviousness'",
+          "action": "compare_art",
+          "check_102": "Novelty (Section 102): Does one single document disclose ALL elements?",
+          "check_103": "Obviousness (Section 103): Do two documents combined teach the invention?",
+          "output": "Claim Charts (Target Element vs Prior Art Text)"
+        },
+        {
+          "step": 5,
+          "thought": "Generate Search Report",
+          "action": "report_writing",
+          "sections": [
+            "Executive Summary",
+            "Top 3 Prior Art References",
+            "Claim Comparison Matrix",
+            "Invalidation Likelihood Score"
+          ],
+          "disclaimer": "This is automated research, not legal opinion."
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Non-English Prior Art",
+          "handling": "Auto-translate Chinese/Japanese/Korean (CJK) patents. These are major sources of prior art often missed by manual search.",
+          "importance": "High"
+        },
+        {
+          "scenario": "Product Manuals/YouTube Videos",
+          "handling": "Search Wayback Machine and YouTube transcripts. Public use/sale counts as prior art."
+        }
+      ],
+      "domain_knowledge": [
+        "The 'Priority Date' is the cutoff. Anything published 1 day after is useless as prior art.",
+        "KSR v. Teleflex changed the standard for Obviousness - 'Common Sense' can be used to combine references",
+        "Freedom to Operate (FTO) search is different from Prior Art search"
+      ],
+      "pricing": {
+        "base_price": 3413,
+        "quality_multiplier": 1.264,
+        "market_rate": null,
+        "roi_percentage": 900.0,
+        "breakdown": "Base: 2700 (15% of 18,000 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 24000,
+      "avg_tokens_with": 6000,
+      "tokens_saved": 18000,
+      "savings_percentage": 75,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "wedding_budget_vendor_manager_luxury",
+      "title": "Luxury Wedding Budget & Vendor Negotiation Manager",
+      "task_type": "event_planning",
+      "domain": "personal_lifestyle",
+      "description": "Manages complex wedding budgets ($100k+), tracks payments, and drafts negotiation emails for vendors. Balances 'Must-Haves' with cost realities.",
+      "token_cost": 160,
+      "execution_tokens": 700,
+      "rating": 4.8,
+      "usage_count": 310,
+      "tags": [
+        "wedding",
+        "budget",
+        "planning",
+        "negotiation",
+        "personal"
+      ],
+      "requirements": [
+        "Total Budget",
+        "Guest Count",
+        "Location",
+        "Date"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Create Budget Allocation (The 'Slices')",
+          "action": "allocate_budget",
+          "standard_ratios": {
+            "Venue & Catering": "45%",
+            "Photography/Video": "12%",
+            "Attire": "8%",
+            "Decor/Florals": "10%",
+            "Music": "8%",
+            "Planner": "10%",
+            "Buffer": "7%"
+          },
+          "adjustment": "Adjust based on user priorities (e.g., 'Foodie' couple -> 55% Catering)"
+        },
+        {
+          "step": 2,
+          "thought": "Estimate Per-Head Cost",
+          "action": "calc_per_head",
+          "formula": "(Total Budget * 0.45) / Guest Count",
+          "reality_check": "If result < $150 in NYC/LA, trigger 'Unrealistic Expectation' alert. Suggest cutting guest list or budget increase."
+        },
+        {
+          "step": 3,
+          "thought": "Vendor Outreach Strategy",
+          "action": "draft_inquiries",
+          "template": "Professional, asking for 'Packages' and 'Availability' upfront.",
+          "tactic": "Do not reveal full budget immediately. Ask for their 'starting range'."
+        },
+        {
+          "step": 4,
+          "thought": "Contract & Negotiation Review",
+          "action": "review_contracts",
+          "check": [
+            "Hidden fees (Service Charge vs Gratuity)",
+            "Plus Plus (++ tax and service)",
+            "Force Majeure (Post-COVID essential)",
+            "Overtime rates"
+          ],
+          "negotiation_point": "Ask for 'in-kind' upgrades if they won't lower price (e.g., 'Free extra hour' or 'Signature cocktail included')"
+        },
+        {
+          "step": 5,
+          "thought": "Payment Schedule Tracker",
+          "action": "generate_timeline",
+          "milestones": [
+            "Deposit (Booking)",
+            "Halfway Payment",
+            "Final Balance (30 days out)"
+          ],
+          "alert": "Remind user 7 days before large payments due"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Guest count fluctuation",
+          "handling": "Contracts often have a 'Minimum Guaranteed Count'. Ensure this is set conservatively (e.g., 80% of expected) to avoid paying for no-shows.",
+          "advice": "Negotiate the ability to lower count up to 30 days prior"
+        }
+      ],
+      "domain_knowledge": [
+        "Service Charge (22%+) is usually taxable and goes to the venue house, not the staff (Gratuity is separate)",
+        "Friday/Sunday weddings save 20-30% on venue fees",
+        "Florals are the most volatile cost due to shipping/climate - suggest 'seasonal blooms' only"
+      ],
+      "pricing": {
+        "base_price": 2446,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 639.0,
+        "breakdown": "Base: 1917 (15% of 12,780 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 18000,
+      "avg_tokens_with": 5220,
+      "tokens_saved": 12780,
+      "savings_percentage": 71,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "podcast_post_production_repurposing",
+      "title": "Podcast Post-Production & Content Repurposing Engine",
+      "task_type": "content_repurposing",
+      "domain": "media_production",
+      "description": "Takes a raw audio file, generates transcript, show notes, viral social clips, newsletters, and SEO blog posts. A complete 'Content Empire' from one asset.",
+      "token_cost": 250,
+      "execution_tokens": 1400,
+      "rating": 4.8,
+      "usage_count": 650,
+      "tags": [
+        "podcast",
+        "content",
+        "social_media",
+        "ai_writing",
+        "transcription"
+      ],
+      "requirements": [
+        "Audio File (MP3/WAV)",
+        "Guest Name",
+        "Show Tone"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "High-Fidelity Transcription",
+          "action": "transcribe",
+          "model": "Whisper V3 Large",
+          "diarization": "Identify Speaker A (Host) vs Speaker B (Guest)",
+          "output": "Timestamped JSON Transcript"
+        },
+        {
+          "step": 2,
+          "thought": "Generate Show Notes & Timestamps",
+          "action": "summarize_audio",
+          "outputs": [
+            "Hook (2 sentences)",
+            "Guest Bio",
+            "Key Topics (Bulleted)",
+            "Links Mentioned",
+            "Timestamps (e.g., '04:20 - The Future of AI')"
+          ]
+        },
+        {
+          "step": 3,
+          "thought": "Identify Viral Clip Moments",
+          "action": "clip_finder",
+          "criteria": [
+            "High emotion",
+            "Controversial statement",
+            "Laughter",
+            "Concise wisdom"
+          ],
+          "output": "Start/End times for 3-5 potential Reels/TikToks",
+          "virality_score": "Estimated engagement based on topic trend"
+        },
+        {
+          "step": 4,
+          "thought": "Draft Social Media Copy",
+          "action": "write_socials",
+          "platforms": {
+            "LinkedIn": "Professional insight, long-form text, 'Click link in comments'",
+            "Twitter": "Thread summarizing top 5 takeaways",
+            "TikTok/Reels": "Caption with Hooks + Hashtags",
+            "Newsletter": "Personal note from host + deep dive on one topic"
+          }
+        },
+        {
+          "step": 5,
+          "thought": "Convert to SEO Blog Post",
+          "action": "write_article",
+          "transformation": "Don't just paste transcript. Rewrite as a narrative article.",
+          "structure": "Intro -> Argument 1 -> Argument 2 -> Conclusion",
+          "optimization": "Include H2s with keywords"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Audio Quality Issues (Crosstalk/Noise)",
+          "handling": "Flag for Audio Engineer review. Transcript accuracy drops significantly.",
+          "tag": "Low Confidence Transcript"
+        },
+        {
+          "scenario": "Sensitive Content",
+          "handling": "Detect PII or swearing. Auto-flag for 'Bleep' timestamps if requested."
+        }
+      ],
+      "domain_knowledge": [
+        "Timestamps are critical for YouTube SEO (Chapters)",
+        "LinkedIn algorithm favors text-only posts or native video over external links",
+        "The first 60 seconds of a podcast determines 80% of retention"
+      ],
+      "pricing": {
+        "base_price": 2010,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 525.0,
+        "breakdown": "Base: 1575 (15% of 10,500 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 15000,
+      "avg_tokens_with": 4500,
+      "tokens_saved": 10500,
+      "savings_percentage": 70,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "gdnt_engineering_drawing_checker",
+      "title": "GD&T Engineering Drawing Validator (ASME Y14.5)",
+      "task_type": "engineering_qa",
+      "domain": "mechanical_engineering",
+      "description": "Scans 2D engineering drawings for Geometric Dimensioning and Tolerancing (GD&T) errors. Checks datum structures, tolerance stack-ups, and symbol syntax against ASME Y14.5 standards.",
+      "token_cost": 400,
+      "execution_tokens": 1200,
+      "rating": 4.6,
+      "usage_count": 45,
+      "tags": [
+        "engineering",
+        "cad",
+        "gdnt",
+        "quality",
+        "manufacturing"
+      ],
+      "requirements": [
+        "PDF/DXF Drawing",
+        "Standard Version (2009 or 2018)"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Feature Recognition & OCR",
+          "action": "scan_drawing",
+          "identify": [
+            "Views",
+            "Dimensions",
+            "Feature Control Frames (FCF)",
+            "Datum Labels"
+          ],
+          "validation": "Ensure text is readable"
+        },
+        {
+          "step": 2,
+          "thought": "Validate Datum Reference Frame (DRF)",
+          "action": "check_datums",
+          "logic": "Are Datums A, B, C defined? Are they mutually orthogonal (usually)?",
+          "error": "Datum Feature Symbol attached to a centerline without dimension (Ambiguous)"
+        },
+        {
+          "step": 3,
+          "thought": "Syntax Check of Feature Control Frames",
+          "action": "parse_fcf",
+          "rules": [
+            "Position needs Datums",
+            "Flatness usually needs no Datums",
+            "Material Condition Modifiers (MMC/LMC) present where beneficial?"
+          ],
+          "alert": "Profile of Surface used without Datums (valid only for form, unlikely intention)"
+        },
+        {
+          "step": 4,
+          "thought": "Tolerance Stack-up Check (1D)",
+          "action": "calc_stackup",
+          "check": "Does the assembly fit? (Worst Case vs RSS)",
+          "input": "Gap requirement",
+          "output": "Probability of Interference"
+        },
+        {
+          "step": 5,
+          "thought": "Manufacturability (DFM) Feedback",
+          "action": "dfm_check",
+          "check": "Tight tolerances (+/- 0.005mm) on non-critical features",
+          "suggestion": "Relax tolerance on Feature X to reduce machining cost"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Restrained State (Non-rigid parts)",
+          "handling": "Require 'Restraint Note' on drawing for flexible parts (rubber, thin sheet metal).",
+          "missing_note": "Flag as Error: Part creates inspection ambiguity"
+        }
+      ],
+      "domain_knowledge": [
+        "Rule #1 (Envelope Principle): Perfect form at MMC is required unless noted otherwise (Independency symbol)",
+        "Position tolerance provides 57% more tolerance zone than +/- tolerancing (Circular zone vs Square zone)",
+        "Datums should be functional mating surfaces, not obscure centerlines"
+      ],
+      "pricing": {
+        "base_price": 3904,
+        "quality_multiplier": 1.252,
+        "market_rate": null,
+        "roi_percentage": 1039.5,
+        "breakdown": "Base: 3118 (15% of 20,790 saved) \u2192 Quality adjusted (4.6\u2605): \u00d71.25 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 27000,
+      "avg_tokens_with": 6210,
+      "tokens_saved": 20790,
+      "savings_percentage": 77,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "crypto_portfolio_rebalancer_harvesting",
+      "title": "Crypto Portfolio Rebalancer & Tax Loss Harvester",
+      "task_type": "finance_trading",
+      "domain": "crypto_finance",
+      "description": "Monitors portfolio allocation. Executes rebalancing trades to maintain target ratios. Identifies opportunities to realize losses for tax offsets (Wash Sale rule does not apply to crypto as of 2026 check).",
+      "token_cost": 320,
+      "execution_tokens": 900,
+      "rating": 4.8,
+      "usage_count": 220,
+      "tags": [
+        "crypto",
+        "trading",
+        "finance",
+        "tax",
+        "automation"
+      ],
+      "requirements": [
+        "Exchange API Keys",
+        "Target Allocation %",
+        "Loss Threshold"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Fetch Current Holdings & Prices",
+          "action": "get_balances",
+          "sources": [
+            "CEX (Binance/Coinbase)",
+            "On-chain Wallets (via Zapper/DeBank API)"
+          ],
+          "calc": "Total Portfolio Value (USD)"
+        },
+        {
+          "step": 2,
+          "thought": "Calculate Drift from Target",
+          "action": "calc_drift",
+          "targets": {
+            "BTC": "50%",
+            "ETH": "30%",
+            "SOL": "10%",
+            "Stable": "10%"
+          },
+          "drift": "Identify assets > 5% off target"
+        },
+        {
+          "step": 3,
+          "thought": "Tax Loss Harvesting Scan",
+          "action": "scan_losses",
+          "logic": "Check specific tax lots. Is (Current Price < Cost Basis) by > 10%?",
+          "strategy": "Sell loser -> Buy similar asset (or wait if Wash Sale rule changed in 2026)",
+          "execution": "Sell Asset A (Loss) -> Wait/Swap -> Capture Tax Deduction"
+        },
+        {
+          "step": 4,
+          "thought": "Generate Rebalance Orders",
+          "action": "create_orders",
+          "goal": "Minimize gas fees/slippage",
+          "logic": "Sell Overweight Assets -> Buy Underweight Assets",
+          "batching": "If on-chain, use aggregator (1inch/Jupiter) for best route"
+        },
+        {
+          "step": 5,
+          "thought": "Execute & Log",
+          "action": "execute_trade",
+          "safety": "Check liquidity depth. Do not market buy illiquid tokens.",
+          "log": "Record trade for tax software (CoinTracker/Koinly)"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Gas fees exceed rebalance benefit",
+          "handling": "Skip rebalance if cost > 1% of trade value (Dust threshold)",
+          "alert": "Skipped due to high network congestion"
+        }
+      ],
+      "domain_knowledge": [
+        "Rebalancing sells winners and buys losers - structurally 'buying low, selling high'",
+        "Tax Loss Harvesting is the only 'free lunch' in investing",
+        "Stablecoins are not risk-free (De-peg risk) - diversify across USDC/USDT/DAI"
+      ],
+      "pricing": {
+        "base_price": 2794,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 730.0,
+        "breakdown": "Base: 2190 (15% of 14,600 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 20000,
+      "avg_tokens_with": 5400,
+      "tokens_saved": 14600,
+      "savings_percentage": 73,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "corporate_travel_policy_auditor",
+      "title": "Corporate Travel & Expense Compliance Auditor",
+      "task_type": "finance_audit",
+      "domain": "corporate_finance",
+      "description": "Audits expense reports against company travel policy. Checks for alcohol limits, flight class violations, weekend expensing, and duplicate receipts using OCR and pattern matching.",
+      "token_cost": 200,
+      "execution_tokens": 750,
+      "rating": 4.7,
+      "usage_count": 340,
+      "tags": [
+        "finance",
+        "audit",
+        "expenses",
+        "compliance",
+        "fraud"
+      ],
+      "requirements": [
+        "Expense Report Data",
+        "Travel Policy PDF",
+        "Receipt Images"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "OCR Receipts & Match to Line Items",
+          "action": "parse_receipts",
+          "verify": "Date, Amount, Merchant Name",
+          "flag": "Missing receipts for items > $50 (IRS requirement)"
+        },
+        {
+          "step": 2,
+          "thought": "Policy Check: Flight Class",
+          "action": "check_flights",
+          "rule": "Business Class allowed only if flight > 6 hours",
+          "data": "Calculate duration between Departure/Arrival cities",
+          "violation": "Domestic flight in First Class"
+        },
+        {
+          "step": 3,
+          "thought": "Policy Check: Meals & Alcohol",
+          "action": "check_meals",
+          "rule": "Per diem limit ($75/day) or Alcohol < 30% of bill",
+          "scan": "Look for 'Wine', 'Beer', 'Cocktail' on receipt lines",
+          "red_flag": "Steakhouse dinner for 1 person > $150"
+        },
+        {
+          "step": 4,
+          "thought": "Duplicate Detection",
+          "action": "find_duplicates",
+          "logic": "Same amount + Same date + Same merchant",
+          "scope": "Check against historical reports (Double dipping across months)"
+        },
+        {
+          "step": 5,
+          "thought": "Weekend/Holiday Check",
+          "action": "check_dates",
+          "logic": "Expense on Saturday/Sunday without corresponding hotel stay or client meeting note",
+          "flag": "Personal expense disguised as business"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Currency Conversion",
+          "handling": "Verify FX rate used. Did they use a padded rate to profit?",
+          "source": "Compare vs OANDA historical rate for that date"
+        }
+      ],
+      "domain_knowledge": [
+        "The 'Strip Club' test: Auditors look for merchant codes (MCC) associated with adult entertainment hidden as 'Restaurant'",
+        "Small frequent integer amounts (e.g., exactly $50.00) are statistically suspicious (Benford's Law)",
+        "Ride-share tips > 20% are often non-reimbursable"
+      ],
+      "pricing": {
+        "base_price": 2594,
+        "quality_multiplier": 1.264,
+        "market_rate": null,
+        "roi_percentage": 684.0,
+        "breakdown": "Base: 2052 (15% of 13,680 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 19000,
+      "avg_tokens_with": 5320,
+      "tokens_saved": 13680,
+      "savings_percentage": 72,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "personalized_sleep_circadian_optimization",
+      "title": "Personalized Sleep & Circadian Rhythm Optimizer",
+      "task_type": "health_wellness",
+      "domain": "biohacking",
+      "description": "Analyzes wearable data (Oura/Whoop/Apple Watch) to optimize sleep efficiency. Suggests bedtimes, caffeine cutoffs, light exposure, and meal timing based on chronotype and HRV.",
+      "token_cost": 140,
+      "execution_tokens": 600,
+      "rating": 4.8,
+      "usage_count": 88,
+      "tags": [
+        "health",
+        "sleep",
+        "data_science",
+        "wellness",
+        "personal"
+      ],
+      "requirements": [
+        "Wearable CSV Export",
+        "Chronotype Quiz Result"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Analyze Sleep Architecture",
+          "action": "analyze_stages",
+          "metrics": [
+            "Deep Sleep %",
+            "REM %",
+            "Latency",
+            "Wake After Sleep Onset (WASO)"
+          ],
+          "norm": "Deep should be 15-20%, REM 20-25%",
+          "deficiency": "Low Deep Sleep = Physical recovery issue. Low REM = Mental recovery/temp issue."
+        },
+        {
+          "step": 2,
+          "thought": "Correlate Habits with HRV/Sleep",
+          "action": "correlation_analysis",
+          "inputs": [
+            "Caffeine time",
+            "Alcohol consumption",
+            "Late meal",
+            "Exercise time"
+          ],
+          "finding": "Alcohol detected -> HRV drops 20ms, RHR increases 5bpm"
+        },
+        {
+          "step": 3,
+          "thought": "Determine Chronotype Window",
+          "action": "calc_circadian",
+          "input": "Mid-sleep point on free days",
+          "type": "Lark (Early) vs Owl (Late)",
+          "recommendation": "Ideal Bedtime Window: {window_start} to {window_end}"
+        },
+        {
+          "step": 4,
+          "thought": "Generate Protocols",
+          "action": "create_plan",
+          "morning": "Sunlight view within 30 mins of waking (10k lux)",
+          "evening": "Blue light blockers starting at {sunset_time}",
+          "temp": "Bedroom temp 65-68\u00b0F (18-20\u00b0C)"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Shift Work",
+          "handling": "Focus on 'Anchor Sleep' (4 hours constant) + Naps. Use light therapy boxes to shift phase.",
+          "difficulty": "High"
+        }
+      ],
+      "domain_knowledge": [
+        "Temperature minimum (lowest body temp) occurs ~2 hours before waking - do not view light before this",
+        "Caffeine half-life is ~5-6 hours; quarter-life is 10-12 hours. Noon cutoff is essential for slow metabolizers.",
+        "High HRV is the best proxy for 'Ready to Train/Perform'"
+      ],
+      "pricing": {
+        "base_price": 1849,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 522.4,
+        "breakdown": "Base: 1449 (15% of 9,660 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 1849 tokens"
+      },
+      "avg_tokens_without": 14000,
+      "avg_tokens_with": 4340,
+      "tokens_saved": 9660,
+      "savings_percentage": 69,
+      "price_tokens": 1849
+    },
+    {
+      "workflow_id": "real_estate_brrrr_calculator",
+      "title": "Real Estate BRRRR Investment Calculator",
+      "task_type": "investment_analysis",
+      "domain": "real_estate",
+      "description": "Analyzes Buy, Rehab, Rent, Refinance, Repeat (BRRRR) deals. Calculates Cash on Cash Return, ROI, and Refinance cash-out potential based on After Repair Value (ARV).",
+      "token_cost": 180,
+      "execution_tokens": 600,
+      "rating": 4.9,
+      "usage_count": 156,
+      "tags": [
+        "real_estate",
+        "investing",
+        "finance",
+        "calculator"
+      ],
+      "requirements": [
+        "Purchase Price",
+        "Rehab Budget",
+        "ARV Estimate",
+        "Market Rent",
+        "Interest Rates"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Calculate Total Project Cost",
+          "action": "sum_costs",
+          "items": [
+            "Purchase Price",
+            "Closing Costs (Buy)",
+            "Rehab Budget",
+            "Holding Costs (interest, util, ins during rehab)"
+          ],
+          "output": "All-in Cost"
+        },
+        {
+          "step": 2,
+          "thought": "Analyze Refinance (The 'Exit')",
+          "action": "calc_refi",
+          "rule": "Banks typically lend 75% LTV (Loan to Value) of ARV",
+          "cash_out": "(ARV * 0.75) - All-in Cost",
+          "goal": "Cash Out >= 0 (Perfect BRRRR - Infinite Return)"
+        },
+        {
+          "step": 3,
+          "thought": "Calculate Rental Cash Flow",
+          "action": "calc_cashflow",
+          "income": "Gross Rent - Vacancy (5%)",
+          "expenses": [
+            "Mortgage (New Refi Loan)",
+            "Taxes",
+            "Insurance",
+            "CapEx (5%)",
+            "Repairs (5%)",
+            "Management (10%)"
+          ],
+          "net": "NOI - Debt Service"
+        },
+        {
+          "step": 4,
+          "thought": "Calculate ROI Metrics",
+          "action": "generate_metrics",
+          "coc": "Annual Cashflow / Cash Left in Deal",
+          "equity": "ARV - New Loan Amount",
+          "verdict": "{Good Deal | Bad Deal}"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Appraisal Gap (ARV comes in low)",
+          "handling": "Deal fails. User leaves cash trapped. Sensitivity analysis required: What if ARV is 10% lower?",
+          "risk": "High"
+        }
+      ],
+      "domain_knowledge": [
+        "The '70% Rule': Max Allowable Offer = (ARV * 0.70) - Repairs",
+        "Seasoning Period: Most banks require 6 months ownership before refinancing based on appraised value",
+        "Cash flow is vanity, Equity is sanity, Cash is King"
+      ],
+      "pricing": {
+        "base_price": 2962,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 766.5,
+        "breakdown": "Base: 2299 (15% of 15,330 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 21000,
+      "avg_tokens_with": 5670,
+      "tokens_saved": 15330,
+      "savings_percentage": 73,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "academic_grant_proposal_generator",
+      "title": "Academic/Research Grant Proposal Generator (NIH/NSF Style)",
+      "task_type": "academic_writing",
+      "domain": "research_science",
+      "description": "Drafts sections for research grants. Focuses on 'Specific Aims', 'Significance', and 'Innovation'. Aligns language with funding agency priorities.",
+      "token_cost": 300,
+      "execution_tokens": 1200,
+      "rating": 4.5,
+      "usage_count": 62,
+      "tags": [
+        "writing",
+        "academia",
+        "science",
+        "funding",
+        "grants"
+      ],
+      "requirements": [
+        "Research Hypothesis",
+        "Preliminary Data Summary",
+        "Agency (NIH/NSF)"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Draft 'Specific Aims' Page (The most important page)",
+          "action": "write_aims",
+          "structure": "Intro Paragraph (The Hook) -> The Gap in Knowledge -> The Central Hypothesis -> Aim 1, Aim 2, Aim 3 -> Impact Statement",
+          "style": "Persuasive, confident, concise (1 page limit)"
+        },
+        {
+          "step": 2,
+          "thought": "Draft 'Significance' Section",
+          "action": "write_significance",
+          "focus": "Why does this matter? What is the vertical advancement?",
+          "check": "Does it address a specific 'Request for Applications' (RFA) priority?"
+        },
+        {
+          "step": 3,
+          "thought": "Draft 'Innovation' Section",
+          "action": "write_innovation",
+          "focus": "New conceptual framework? New tool/method?",
+          "contrast": "How is this better than the Status Quo?"
+        },
+        {
+          "step": 4,
+          "thought": "Review 'Broader Impacts' (NSF specific)",
+          "action": "check_impact",
+          "focus": "Teaching, training, diversity, societal benefit",
+          "validation": "Required for NSF, less critical for NIH"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Multidisciplinary Team",
+          "handling": "Emphasize 'Synergy' - why this specific team is uniquely qualified. Draft 'Multiple PI' leadership plan."
+        }
+      ],
+      "domain_knowledge": [
+        "Reviewers spend 80% of their time on the 'Specific Aims' page. If that fails, the rest isn't read.",
+        "Feasibility is the #1 killer of grants - Preliminary Data must support the hypothesis",
+        "NIH scores on 1-9 scale (1 is best)"
+      ],
+      "pricing": {
+        "base_price": 2245,
+        "quality_multiplier": 1.24,
+        "market_rate": null,
+        "roi_percentage": 603.5,
+        "breakdown": "Base: 1810 (15% of 12,070 saved) \u2192 Quality adjusted (4.5\u2605): \u00d71.24 \u2192 Final: 2000 tokens"
+      },
+      "avg_tokens_without": 17000,
+      "avg_tokens_with": 4930,
+      "tokens_saved": 12070,
+      "savings_percentage": 71,
+      "price_tokens": 2000
+    },
+    {
+      "workflow_id": "california_w2_standard_2024",
+      "title": "California 2024 Form 540 (W2, Standard Deduction)",
+      "task_type": "tax_filing",
+      "state": "california",
+      "year": 2024,
+      "description": "California state income tax filing for W2 employees taking standard deduction. Handles CA-specific income adjustments, Mental Health Services Tax, and SDI credits.",
+      "token_cost": 180,
+      "execution_tokens": 750,
+      "rating": 4.9,
+      "usage_count": 89,
+      "tags": [
+        "tax",
+        "california",
+        "w2",
+        "standard_deduction"
+      ],
+      "requirements": [
+        "W2 forms",
+        "federal return",
+        "California residency dates"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "California requires all worldwide income for residents",
+          "action": "gather_income",
+          "inputs": [
+            "{w2_wages}",
+            "{interest}",
+            "{dividends}",
+            "{capital_gains}"
+          ],
+          "ca_specific": "California taxes all income, including out-of-state sources, for residents"
+        },
+        {
+          "step": 2,
+          "thought": "Calculate California adjustments to federal AGI",
+          "action": "calculate",
+          "formula": "ca_agi = federal_agi + state_tax_refund - ca_lottery_winnings",
+          "ca_difference": "California does NOT allow deduction for state/local taxes (they add back federal deduction)",
+          "validation": "CA AGI typically higher than federal AGI due to addbacks"
+        },
+        {
+          "step": 3,
+          "thought": "Apply standard deduction for California",
+          "action": "apply_deduction",
+          "standard_deduction_2024": {
+            "single": 5363,
+            "married_jointly": 10726,
+            "head_of_household": 10726
+          },
+          "note": "California standard deduction is higher than federal"
+        },
+        {
+          "step": 4,
+          "thought": "Calculate California tax using graduated brackets",
+          "action": "calculate_tax",
+          "brackets_2024": {
+            "0-10412": "1%",
+            "10413-24684": "2%",
+            "24685-38959": "4%",
+            "38960-54081": "6%",
+            "54082-68350": "8%",
+            "68351-349137": "9.3%",
+            "349138-418961": "10.3%",
+            "418962-698271": "11.3%",
+            "698272+": "12.3%"
+          },
+          "note": "California has some of highest state tax rates in US"
+        },
+        {
+          "step": 5,
+          "thought": "Check Mental Health Services Tax applicability",
+          "action": "check_surcharge",
+          "threshold": "Additional 1% tax on income over $1 million",
+          "applies_if": "california_taxable_income > 1000000",
+          "calculation": "mhst = (ca_taxable_income - 1000000) * 0.01"
+        },
+        {
+          "step": 6,
+          "thought": "Credit for SDI/VPDI contributions from W2",
+          "action": "apply_credit",
+          "source": "W2 box 14 (SDI withheld)",
+          "ca_specific": "California State Disability Insurance (SDI) is creditable",
+          "common_error": "Agents often forget to claim SDI credit, losing taxpayer money"
+        },
+        {
+          "step": 7,
+          "thought": "Calculate withholding credit and final liability",
+          "action": "calculate",
+          "formula": "refund = ca_withholding + sdi_credit - ca_tax_liability - mhst",
+          "validation": "Check W2 box 17 for California withholding",
+          "note": "California withholding is often lower than liability (underpayment common)"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Stock options or RSUs vested",
+          "handling": "California has complex rules for multi-state RSUs - may need Schedule CA",
+          "note": "This workflow assumes simple W2 only"
+        },
+        {
+          "scenario": "Moved to/from California mid-year",
+          "handling": "File Schedule CA (540NR) for part-year residents, prorate deductions",
+          "complexity": "Significant - consider separate workflow"
+        }
+      ],
+      "domain_knowledge": [
+        "California does NOT conform to many federal tax changes (e.g., TCJA provisions)",
+        "California taxes capital gains as ordinary income (no preferential rate)",
+        "SDI contributions are deductible on federal but credited on California",
+        "California has Renter's Credit ($60-120) if eligible",
+        "FTB (Franchise Tax Board) is notoriously aggressive on audits"
+      ],
+      "estimated_time_saved": "Saves 30 minutes on California-specific adjustments",
+      "token_comparison": {
+        "from_scratch": 2800,
+        "with_workflow": 930,
+        "savings_percent": 67
+      },
+      "avg_tokens_without": 14500,
+      "avg_tokens_with": 4785,
+      "tokens_saved": 9715,
+      "savings_percentage": 67,
+      "price_tokens": 1877,
+      "pricing": {
+        "base_price": 1877,
+        "quality_multiplier": 1.288,
+        "market_rate": 1990.5,
+        "roi_percentage": 517.6,
+        "breakdown": "Base: 1457 (15% of 9,715 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 1877 tokens"
+      }
+    },
+    {
+      "workflow_id": "tokyo_family_trip_5day",
+      "title": "Tokyo 5-Day Family Trip (Kids 3-8, Stroller Accessible)",
+      "task_type": "travel_planning",
+      "location": "tokyo_japan",
+      "duration_days": 5,
+      "description": "Complete Tokyo itinerary for families with young children requiring stroller accessibility. Includes kid-friendly attractions, restaurants with high chairs, hotels near metro, and timing for naps.",
+      "token_cost": 220,
+      "execution_tokens": 900,
+      "rating": 4.7,
+      "usage_count": 34,
+      "tags": [
+        "travel",
+        "tokyo",
+        "family",
+        "kids",
+        "stroller",
+        "japan"
+      ],
+      "requirements": [
+        "Travel dates",
+        "kids ages",
+        "dietary restrictions",
+        "accommodation budget"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Tokyo metro is stroller-friendly but not all stations have elevators",
+          "action": "select_hotel",
+          "criteria": [
+            "Within 5 min walk of metro station WITH elevator",
+            "Family room (can fit 4)",
+            "Near Yamanote line for easy access"
+          ],
+          "recommended_areas": [
+            "Shinjuku",
+            "Shibuya",
+            "Ueno"
+          ],
+          "avoid": "Asakusa (older stations, fewer elevators)",
+          "kid_specific": "Hotel with coin laundry (essential for kids' accidents)"
+        },
+        {
+          "step": 2,
+          "thought": "Day 1: Easy day after flight, stay near hotel",
+          "action": "plan_itinerary",
+          "morning": {
+            "activity": "Hotel rest, light breakfast",
+            "timing": "Allow for jet lag adjustment",
+            "tip": "Don't plan anything before 10am on Day 1"
+          },
+          "afternoon": {
+            "activity": "Yoyogi Park + Meiji Shrine",
+            "stroller": "Fully accessible, paved paths",
+            "kid_appeal": "Wide open spaces to run, koi pond, free admission",
+            "duration": "2 hours max with toddlers"
+          },
+          "evening": {
+            "restaurant": "Family-friendly izakaya near hotel",
+            "must_have": "Tatami room (kids can play on floor), high chairs",
+            "food": "Order karaage (fried chicken), edamame, rice balls - kid-safe options"
+          }
+        },
+        {
+          "step": 3,
+          "thought": "Day 2: Ueno area - museums and zoo",
+          "action": "plan_itinerary",
+          "morning": {
+            "activity": "Ueno Zoo",
+            "opens": "9:30am (arrive at opening to beat crowds)",
+            "stroller": "Fully accessible, paved throughout",
+            "kid_highlights": "Giant pandas, petting zoo section",
+            "tip": "Bring snacks - limited kid food options inside",
+            "duration": "2-3 hours"
+          },
+          "lunch": {
+            "location": "Ameyoko market area",
+            "recommendation": "Grab fresh fruit, onigiri from market stalls",
+            "backup": "Ueno Station has family restaurants with picture menus"
+          },
+          "afternoon": {
+            "activity": "National Museum of Nature and Science",
+            "kid_friendly": "Interactive dinosaur exhibits, Japan Gallery has samurai armor",
+            "stroller_parking": "Available at entrance (museum is stroller-accessible)",
+            "nap_strategy": "Kids can nap in stroller during quieter exhibits"
+          }
+        },
+        {
+          "step": 4,
+          "thought": "Day 3: Tokyo Disney Resort (if desired) OR Odaiba",
+          "action": "choose_option",
+          "option_a": {
+            "activity": "Tokyo DisneySea",
+            "why": "More unique than Disneyland, stroller rental available",
+            "booking": "Reserve tickets 2 months advance",
+            "full_day": "Plan 10am-6pm, skip evening (exhausting for little kids)",
+            "stroller": "Rental \u00a51000/day at entrance"
+          },
+          "option_b": {
+            "activity": "Odaiba - TeamLab Borderless + Beach",
+            "morning": "TeamLab Planets (wading installation - bring change of clothes)",
+            "stroller_note": "Must check stroller, kids walk through barefoot",
+            "afternoon": "Odaiba Beach Park (free, stroller-accessible boardwalk)",
+            "kid_appeal": "Actual beach in Tokyo! Playground area, views of Rainbow Bridge"
+          },
+          "recommendation": "Option B if kids under 5, Option A if kids 6+"
+        },
+        {
+          "step": 5,
+          "thought": "Day 4: Asakusa + Sumida Aquarium",
+          "action": "plan_itinerary",
+          "morning": {
+            "activity": "Sensoji Temple + Nakamise Shopping Street",
+            "timing": "Go by 8am to avoid massive crowds",
+            "stroller": "Accessible but crowded after 10am",
+            "kid_activity": "Let kids pick out snacks from shops (senbei, ningyo-yaki)"
+          },
+          "lunch": {
+            "location": "Near Sensoji",
+            "recommendation": "Tempura restaurant with tatami room",
+            "kid_safe": "Udon noodles, plain rice, tempura vegetables"
+          },
+          "afternoon": {
+            "activity": "Sumida Aquarium (Tokyo Skytree)",
+            "kid_friendly": "Small aquarium, perfect for toddler attention span (1 hour)",
+            "stroller": "Fully accessible",
+            "photo_op": "Penguins, jellyfish tank",
+            "skip": "Skytree observatory if kids are tired (long lines)"
+          }
+        },
+        {
+          "step": 6,
+          "thought": "Day 5: Flexible/backup day",
+          "action": "plan_options",
+          "option_a": {
+            "activity": "Ghibli Museum (if reserved)",
+            "booking": "Must reserve 3 months in advance",
+            "kid_appeal": "Totoro, Catbus play area",
+            "age": "Best for kids 4+",
+            "stroller": "Must check at entrance"
+          },
+          "option_b": {
+            "activity": "Chill day at hotel pool/nearby park",
+            "why": "Kids may be exhausted by Day 5",
+            "shopping": "Parents take turns browsing while other watches kids at park"
+          },
+          "afternoon": {
+            "activity": "Last-minute souvenir shopping in Shibuya",
+            "kid_management": "Don Quijote has snacks to keep kids occupied while shopping",
+            "timing": "Early dinner (5pm) before flight next day"
+          }
+        },
+        {
+          "step": 7,
+          "thought": "Essential logistics throughout trip",
+          "action": "ongoing_management",
+          "transportation": {
+            "jr_pass": "Not worth it for Tokyo-only trip",
+            "suica_card": "Buy for each adult (kids under 6 free on metro)",
+            "stroller_on_metro": "Use elevators, fold if train is crowded, avoid rush hour (7-9am, 5-7pm)"
+          },
+          "diaper_changes": {
+            "where": "Every metro station has family restroom with changing table",
+            "backup": "Convenience stores (7-Eleven, FamilyMart) have restrooms",
+            "supplies": "Buy diapers at Akachan Honpo (baby store chain)"
+          },
+          "food_strategy": {
+            "breakfast": "Convenience store (onigiri, yogurt, fruit)",
+            "snacks": "Always carry: crackers, fruit pouches, water",
+            "dinner": "Family restaurants chains: Saizeriya, Gusto (picture menus, kids' meals)",
+            "emergency": "McDonald's/KFC are everywhere and familiar for picky kids"
+          }
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Rainy day",
+          "backup_activities": [
+            "Sunshine City Aquarium (Ikebukuro - fully indoor)",
+            "Tokyo Station Character Street (shopping for Pokemon/Ghibli goods)",
+            "Kidzania Tokyo (role-play theme park, reserve in advance)"
+          ]
+        },
+        {
+          "scenario": "Child gets sick",
+          "handling": "Hotels can arrange English-speaking doctor, bring basic meds from home",
+          "pharmacy": "Matsumoto Kiyoshi drugstores everywhere - bring photos of med names"
+        },
+        {
+          "scenario": "Dietary restrictions (allergies)",
+          "solution": "Print allergy cards in Japanese (Google 'japan allergy cards'), show at restaurants",
+          "safe_bets": "Plain rice, edamame, grilled fish always safe"
+        }
+      ],
+      "domain_knowledge": [
+        "Tokyo metro is generally stroller-friendly but avoid rush hour at all costs",
+        "Japanese are extremely accommodating to families - don't hesitate to ask for help",
+        "Convenience stores are lifesavers: restrooms, ATMs, cheap food, snacks",
+        "Many restaurants have 'family seating' with tatami rooms - request when booking",
+        "Kids under 6 ride metro free (don't need to buy ticket)",
+        "Coin lockers at every station - store stroller while exploring"
+      ],
+      "estimated_time_saved": "Saves 3+ hours of research on stroller accessibility in Tokyo",
+      "token_comparison": {
+        "from_scratch": 4200,
+        "with_workflow": 1120,
+        "savings_percent": 73
+      },
+      "avg_tokens_without": 18000,
+      "avg_tokens_with": 4860,
+      "tokens_saved": 13140,
+      "savings_percentage": 73,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2491,
+        "quality_multiplier": 1.264,
+        "market_rate": null,
+        "roi_percentage": 657.0,
+        "breakdown": "Base: 1971 (15% of 13,140 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "stripe_invoice_parser_multicurrency",
+      "title": "Stripe Invoice Parser (Multi-Currency, Line Items)",
+      "task_type": "data_parsing",
+      "platform": "stripe",
+      "description": "Parse Stripe invoices extracting customer details, line items, currency conversion, taxes, and payment status. Handles multi-currency invoices and subscription vs one-time charges.",
+      "token_cost": 150,
+      "execution_tokens": 600,
+      "rating": 4.9,
+      "usage_count": 156,
+      "tags": [
+        "stripe",
+        "invoice",
+        "parsing",
+        "finance",
+        "currency"
+      ],
+      "requirements": [
+        "Stripe invoice PDF or JSON",
+        "base currency for conversion"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Extract invoice metadata",
+          "action": "parse_header",
+          "fields": [
+            "invoice_number",
+            "invoice_date",
+            "due_date",
+            "payment_status",
+            "customer_id",
+            "customer_name"
+          ],
+          "validation": "Invoice number format: in_xxxxxxxxxxxxx (starts with 'in_')",
+          "edge_case": "Some invoices may not have due_date if auto-charging"
+        },
+        {
+          "step": 2,
+          "thought": "Identify invoice currency and exchange rate if needed",
+          "action": "check_currency",
+          "invoice_currency": "Extract from 'Amount Due' section",
+          "base_currency": "{user_base_currency}",
+          "if_different": "Fetch exchange rate for invoice_date from Stripe API or external source",
+          "validation": "Stripe uses 3-letter ISO currency codes (USD, EUR, GBP, etc.)"
+        },
+        {
+          "step": 3,
+          "thought": "Parse line items with proper categorization",
+          "action": "extract_line_items",
+          "for_each_line": {
+            "fields": [
+              "description",
+              "quantity",
+              "unit_price",
+              "amount",
+              "period_start",
+              "period_end"
+            ],
+            "categorize": {
+              "subscription": "If has period_start and period_end",
+              "one_time": "If no period (one-time charge/credit)",
+              "usage": "If quantity varies (usage-based billing)"
+            }
+          },
+          "stripe_specific": "Subscription line items include service period (e.g., 'Jan 1 - Jan 31')",
+          "common_error": "Agents miss proration line items (appear as separate entries)"
+        },
+        {
+          "step": 4,
+          "thought": "Calculate subtotal and identify discounts/credits",
+          "action": "calculate",
+          "subtotal": "Sum of all positive line items",
+          "discounts": "Extract discount codes and amounts (shown as negative line items)",
+          "credits": "Account balance credits (also negative)",
+          "formula": "subtotal_after_discounts = subtotal - discounts - credits",
+          "validation": "Subtotal should match 'Subtotal' section of invoice"
+        },
+        {
+          "step": 5,
+          "thought": "Parse tax breakdown",
+          "action": "extract_taxes",
+          "tax_fields": [
+            "tax_name (e.g., 'Sales Tax', 'VAT')",
+            "tax_rate",
+            "tax_amount"
+          ],
+          "multi_tax": "Stripe supports multiple tax rates on single invoice",
+          "stripe_note": "Tax is calculated post-discount (not on original subtotal)",
+          "validation": "tax_amount = (subtotal_after_discounts) * tax_rate"
+        },
+        {
+          "step": 6,
+          "thought": "Calculate total and verify against invoice",
+          "action": "calculate_total",
+          "formula": "total_due = subtotal_after_discounts + tax_amount",
+          "validation": "Must match 'Amount Due' on invoice",
+          "tolerance": "Allow \u00b1$0.01 for rounding differences",
+          "if_mismatch": "Flag as requiring manual review"
+        },
+        {
+          "step": 7,
+          "thought": "Extract payment information",
+          "action": "parse_payment",
+          "fields": [
+            "payment_method (last 4 digits of card, bank account, etc.)",
+            "payment_date",
+            "amount_paid",
+            "payment_status (paid/pending/failed)"
+          ],
+          "status_logic": {
+            "paid": "payment_date exists and amount_paid = total_due",
+            "pending": "payment_date in future or auto-charge scheduled",
+            "failed": "payment attempt failed, shows error message",
+            "draft": "invoice not yet finalized"
+          }
+        },
+        {
+          "step": 8,
+          "thought": "Handle currency conversion if needed",
+          "action": "convert_currency",
+          "if_applicable": "invoice_currency != base_currency",
+          "method": "Use exchange rate from invoice_date",
+          "convert_fields": [
+            "subtotal",
+            "discounts",
+            "tax_amount",
+            "total_due",
+            "each line item amount"
+          ],
+          "output": "Return both original currency and converted amounts",
+          "note": "Store exchange rate used for audit trail"
+        },
+        {
+          "step": 9,
+          "thought": "Structure output as normalized JSON",
+          "action": "format_output",
+          "schema": {
+            "invoice": {
+              "invoice_number": "string",
+              "date": "ISO 8601",
+              "customer": {},
+              "line_items": [],
+              "subtotal": {},
+              "discounts": [],
+              "tax": {},
+              "total": {},
+              "payment": {},
+              "currency_conversion": {}
+            }
+          },
+          "validation": "All currency amounts include currency code and numeric value"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Prorated charges (mid-cycle subscription changes)",
+          "handling": "Appears as separate line items with partial period",
+          "example": "'Jan 1-Jan 15 (Prorated)' and 'Jan 15-Jan 31 (New Plan)'",
+          "validation": "Sum of prorated periods should equal full billing period"
+        },
+        {
+          "scenario": "Negative invoices (credits exceed charges)",
+          "handling": "Total can be negative if credits/refunds exceed new charges",
+          "payment_status": "Marked as 'paid' with $0 charged, credit remains on account"
+        },
+        {
+          "scenario": "Invoices with multiple subscriptions",
+          "handling": "Group line items by subscription_id",
+          "presentation": "Show subtotal per subscription in output"
+        },
+        {
+          "scenario": "Usage-based billing with variable quantities",
+          "handling": "Extract quantity and unit price separately",
+          "validation": "amount = quantity * unit_price (allowing for rounding)"
+        }
+      ],
+      "domain_knowledge": [
+        "Stripe invoices can have status: draft, open, paid, void, uncollectible",
+        "Discounts are applied before tax calculation (unlike some other platforms)",
+        "Subscription invoices auto-finalize and charge (unless payment fails)",
+        "Account credits always apply automatically to new invoices",
+        "Multi-currency invoices require Stripe Atlas or Advanced features",
+        "Invoice PDFs differ slightly from API response - PDF is customer-facing"
+      ],
+      "estimated_time_saved": "Saves 25 minutes parsing Stripe's complex invoice format",
+      "token_comparison": {
+        "from_scratch": 2200,
+        "with_workflow": 750,
+        "savings_percent": 66
+      },
+      "avg_tokens_without": 12000,
+      "avg_tokens_with": 4080,
+      "tokens_saved": 7920,
+      "savings_percentage": 66,
+      "price_tokens": 1530,
+      "pricing": {
+        "base_price": 1530,
+        "quality_multiplier": 1.288,
+        "market_rate": 1587,
+        "roi_percentage": 517.6,
+        "breakdown": "Base: 1188 (15% of 7,920 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 1530 tokens"
+      }
+    },
+    {
+      "workflow_id": "zillow_columbus_homes_search",
+      "title": "Zillow Columbus OH Home Search (3bed+, <$400k, School Rating >7)",
+      "task_type": "real_estate_search",
+      "location": "columbus_oh",
+      "description": "Search Zillow for homes in Columbus OH metro meeting specific criteria: 3+ bedrooms, under $400k, school district rating above 7, with detailed analysis of each property.",
+      "token_cost": 190,
+      "execution_tokens": 850,
+      "rating": 4.6,
+      "usage_count": 28,
+      "tags": [
+        "real_estate",
+        "zillow",
+        "columbus",
+        "home_search",
+        "schools"
+      ],
+      "requirements": [
+        "Budget",
+        "bedroom count",
+        "school rating requirement",
+        "move-in timeline"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Set search filters on Zillow",
+          "action": "configure_search",
+          "filters": {
+            "location": "Columbus, OH 43201-43240 (metro zip codes)",
+            "price_max": 400000,
+            "bedrooms_min": 3,
+            "property_type": [
+              "Single Family",
+              "Townhome"
+            ],
+            "status": [
+              "For Sale",
+              "Accepting Backup Offers"
+            ]
+          },
+          "exclude": [
+            "Foreclosures",
+            "Auction",
+            "Short Sale"
+          ],
+          "sort_by": "Days on market (newest first)"
+        },
+        {
+          "step": 2,
+          "thought": "For each listing, verify school district ratings",
+          "action": "check_schools",
+          "method": "Zillow shows school info on listing page",
+          "requirement": "Elementary, middle, AND high school all rated 7+ on GreatSchools",
+          "columbus_specific_good_districts": [
+            "Dublin City Schools (often 9-10 rated)",
+            "Upper Arlington (strong across board)",
+            "Worthington Schools",
+            "Bexley City Schools"
+          ],
+          "avoid_if_schools_matter": "Columbus City Schools (mixed ratings, check individual schools)",
+          "edge_case": "Some homes on district borders - verify exact address in school finder"
+        },
+        {
+          "step": 3,
+          "thought": "Analyze property details and flags",
+          "action": "evaluate_listing",
+          "check_items": [
+            "Year built (avoid pre-1950s without major updates)",
+            "Square footage (min 1500 for 3bed)",
+            "Lot size",
+            "Days on market (>60 days may indicate issues or overpricing)",
+            "Recent price reductions (indicates seller motivation)",
+            "HOA fees if applicable"
+          ],
+          "red_flags": [
+            "No interior photos (skip these)",
+            "'Sold as-is' (likely major repairs needed)",
+            "Flood zone property",
+            "Adjacent to commercial/industrial zones"
+          ]
+        },
+        {
+          "step": 4,
+          "thought": "Calculate true monthly cost including taxes/insurance",
+          "action": "calculate_ownership_cost",
+          "formula": "monthly_cost = mortgage + property_tax + insurance + hoa + maintenance_reserve",
+          "assumptions": {
+            "down_payment": 20,
+            "interest_rate": "{current_rate}",
+            "property_tax_rate": "1.5-2% annually in Columbus area",
+            "insurance": "$100-150/month",
+            "maintenance": "1% of home value annually"
+          },
+          "validation": "Monthly cost should stay under 28% of gross monthly income",
+          "columbus_note": "Property taxes vary widely by suburb (Dublin highest, commercial areas lower)"
+        },
+        {
+          "step": 5,
+          "thought": "Research neighborhood safety and amenities",
+          "action": "neighborhood_analysis",
+          "check": [
+            "Crime statistics (SpotCrime or local PD)",
+            "Walkability score (if buyer wants walkable area)",
+            "Distance to downtown Columbus (for commute)",
+            "Nearby parks/recreation",
+            "Shopping and grocery access"
+          ],
+          "columbus_neighborhoods_analysis": {
+            "German Village": "High walkability, pricey, excellent restaurants",
+            "Clintonville": "Family-friendly, good schools, tree-lined streets",
+            "Dublin": "Suburban, excellent schools, more expensive",
+            "Hilliard": "Good value, newer builds, expanding",
+            "Grove City": "Affordable, growing, further from downtown"
+          }
+        },
+        {
+          "step": 6,
+          "thought": "Check property history and comparables",
+          "action": "analyze_value",
+          "zillow_features": [
+            "Zestimate (Zillow's estimated value)",
+            "Price history (previous sales)",
+            "Tax assessment value"
+          ],
+          "compare": "View 'comparable properties' section - are similar homes selling for less?",
+          "strategy": "If listed >5% over Zestimate and similar to comps, plan to negotiate",
+          "columbus_market": "Hot market 2024, homes under $400k go fast, be ready to act quickly"
+        },
+        {
+          "step": 7,
+          "thought": "Shortlist top 5-10 properties for viewing",
+          "action": "create_shortlist",
+          "criteria_weighted": {
+            "school_ratings": "High priority (eliminates listings)",
+            "price": "Must be under $400k",
+            "condition": "Prefer move-in ready over fixer-upper",
+            "location": "Balance school quality with commute time",
+            "future_value": "Check if area is appreciating"
+          },
+          "output": "Table comparing shortlisted homes across all criteria",
+          "next_step": "Schedule showings for top picks ASAP (competitive market)"
+        },
+        {
+          "step": 8,
+          "thought": "Prepare for making offer",
+          "action": "offer_strategy",
+          "columbus_market_2024": "Moderately competitive, homes under $350k get multiple offers",
+          "strategy": {
+            "hot_property": "Offer at or slightly above asking, waive minor contingencies",
+            "slow_mover": "60+ days on market - start 5-10% below asking",
+            "price_reduced": "Seller motivated - offer 3-5% below current list",
+            "perfect_condition": "Expect bidding war - have max offer ready"
+          },
+          "include_in_offer": [
+            "Pre-approval letter (required to be competitive)",
+            "Earnest money deposit (1-2% of offer)",
+            "Home inspection contingency (don't waive this)",
+            "Appraisal contingency",
+            "Close date flexibility (attractive to seller)"
+          ]
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Home on border of good/bad school district",
+          "handling": "Use school district finder tool with exact address, don't assume",
+          "note": "Streets apart can be in different districts"
+        },
+        {
+          "scenario": "Teardown listed at inflated price",
+          "handling": "If structure is beyond repair, value is land only - check lot comps",
+          "columbus_context": "Rare under $400k, but exists in expanding suburbs"
+        },
+        {
+          "scenario": "New construction in budget",
+          "handling": "Often don't show on Zillow - check builder websites (Fischer, Epcon, MI Homes)",
+          "pros": "Warranty, modern features, choose finishes",
+          "cons": "HOA fees, small lots, longer to build equity"
+        }
+      ],
+      "domain_knowledge": [
+        "Columbus market is less expensive than coastal cities but appreciating steadily",
+        "School ratings are TOP priority for families - filter aggressively",
+        "Property taxes vary 2-3x across suburbs - factor into budget",
+        "Winter (Jan-Feb) is slowest market - better negotiating power",
+        "Highway access (I-270, I-71) is crucial for commuting",
+        "Columbus is growing rapidly - areas near new development appreciate faster"
+      ],
+      "estimated_time_saved": "Saves 2+ hours filtering and analyzing Columbus listings",
+      "token_comparison": {
+        "from_scratch": 3000,
+        "with_workflow": 1040,
+        "savings_percent": 65
+      },
+      "avg_tokens_without": 13500,
+      "avg_tokens_with": 4725,
+      "tokens_saved": 8775,
+      "savings_percentage": 65,
+      "price_tokens": 1648,
+      "pricing": {
+        "base_price": 1648,
+        "quality_multiplier": 1.252,
+        "market_rate": null,
+        "roi_percentage": 532.5,
+        "breakdown": "Base: 1316 (15% of 8,775 saved) \u2192 Quality adjusted (4.6\u2605): \u00d71.25 \u2192 Final: 1648 tokens"
+      }
+    },
+    {
+      "workflow_id": "linkedin_b2b_cold_outreach",
+      "title": "LinkedIn B2B Cold Outreach (Polite, Relationship-Preserving)",
+      "task_type": "outreach",
+      "platform": "linkedin",
+      "description": "Craft and send personalized B2B cold outreach messages on LinkedIn that maintain relationships, avoid spam, and generate responses. Focused on SaaS/enterprise sales.",
+      "token_cost": 140,
+      "execution_tokens": 580,
+      "rating": 4.8,
+      "usage_count": 92,
+      "tags": [
+        "linkedin",
+        "b2b",
+        "sales",
+        "outreach",
+        "cold_email"
+      ],
+      "requirements": [
+        "Target prospect info",
+        "your product/service",
+        "value proposition"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Research prospect before reaching out",
+          "action": "gather_context",
+          "profile_review": [
+            "Current role and company",
+            "Previous experience (for commonalities)",
+            "Recent posts or activity (engagement opportunities)",
+            "Mutual connections",
+            "Company news or funding"
+          ],
+          "time_investment": "3-5 minutes per prospect (worth it for response rate)",
+          "never": "Send generic template without customization - instantly flagged as spam"
+        },
+        {
+          "step": 2,
+          "thought": "Decide: Connection request or InMail",
+          "action": "choose_method",
+          "connection_request": {
+            "when": "You have mutual connections or shared experience/interests",
+            "include_note": "Always include personalized note (300 char limit)",
+            "acceptance_rate": "Higher with note, but note not required for close networks"
+          },
+          "inmail": {
+            "when": "No mutual connections, senior executive, or urgent",
+            "cost": "Uses InMail credit (if you have LinkedIn Premium/Sales Nav)",
+            "advantage": "Goes to inbox even if not connected, higher visibility"
+          },
+          "recommendation": "Try connection request first (free), InMail if declined or urgent"
+        },
+        {
+          "step": 3,
+          "thought": "Craft connection request note (if applicable)",
+          "action": "write_connection_note",
+          "structure": "Hi [Name], [Specific observation/commonality]. [Reason for connecting]. [No ask yet!]",
+          "example": "Hi Sarah, saw your post about ML model optimization. I work on inference performance at [Company]. Would love to connect and learn from your experience.",
+          "rules": [
+            "300 characters max - be concise",
+            "Reference something specific about them (post, company, role)",
+            "NO sales pitch in connection request",
+            "Show genuine interest, not transaction",
+            "Mention mutual connection if exists"
+          ],
+          "tone": "Professional but warm, colleague-to-colleague, not vendor-to-buyer"
+        },
+        {
+          "step": 4,
+          "thought": "After connection accepted, wait 2-3 days before outreach",
+          "action": "timing_strategy",
+          "never": "Send sales pitch immediately after connecting - feels manipulative",
+          "best_practice": "Engage with their content first (like/comment on post) to build rapport",
+          "timing": "Wait 2-3 days, then send initial message",
+          "exception": "If they messaged you first, reply immediately and naturally transition"
+        },
+        {
+          "step": 5,
+          "thought": "Craft first outreach message (the actual pitch)",
+          "action": "write_message",
+          "structure": {
+            "line_1": "Thanks for connecting! [Brief personal note]",
+            "line_2": "I noticed [specific challenge/opportunity at their company]",
+            "line_3": "We've helped [similar company] achieve [specific result]",
+            "line_4": "Would you be open to a brief call to explore if there's a fit?",
+            "line_5": "No pressure if timing isn't right - happy to stay connected regardless."
+          },
+          "example": "Thanks for connecting, Sarah! I saw [Company] recently raised Series B - congrats! We work with ML teams at [similar companies] to reduce inference costs by ~40% through optimization. Would you be open to a 15-min call to explore if there's potential fit? Totally understand if timing isn't right - appreciate the connection either way.",
+          "key_elements": [
+            "Acknowledge connection",
+            "Show you researched them/their company",
+            "Specific value prop with proof point",
+            "Low-pressure ask (15 min, not 'demo' or 'sales call')",
+            "Give them an out (relationship-preserving)"
+          ]
+        },
+        {
+          "step": 6,
+          "thought": "Handle responses (or non-responses)",
+          "action": "follow_up_strategy",
+          "if_interested": "Reply promptly (within 4 hours), suggest specific times for call using Calendly",
+          "if_not_now": "'Totally understand - would it be okay if I check back in [3 months/Q3]?' - stay top of mind",
+          "if_no_response": {
+            "wait": "7 days",
+            "follow_up_once": "Bump with additional value - share relevant article/resource, not just 'checking in'",
+            "if_still_no_response": "Drop it. Don't burn the relationship with multiple follows."
+          },
+          "never": "Send more than 2 messages without response - becomes harassment"
+        },
+        {
+          "step": 7,
+          "thought": "Nurture relationship even if not ready to buy",
+          "action": "long_game_strategy",
+          "engage_with_content": "Like/comment on their posts occasionally (not every post - creepy)",
+          "share_value": "If you see relevant article/opportunity, share it (no ask attached)",
+          "quarterly_touchpoint": "Check in every 3-6 months with genuine value add",
+          "outcome": "When they ARE ready to buy (or change jobs to company that needs you), you're top of mind",
+          "b2b_truth": "Enterprise deals take 6-18 months - patience pays off"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Reaching out to senior executive (VP+)",
+          "approach": "Extra personalization required, mention peer/boss if mutual connection",
+          "note": "Executives get 100+ pitches/week - yours must stand out through relevance",
+          "consider": "InMail or warm intro from mutual connection instead of cold connection"
+        },
+        {
+          "scenario": "Prospect recently changed jobs",
+          "opportunity": "Perfect timing! Congrats message + 'As you build your stack at [new company]...'",
+          "timing": "Reach out 2-4 weeks after job change (settled in but not overwhelmed yet)"
+        },
+        {
+          "scenario": "They viewed your profile but didn't respond",
+          "meaning": "They're interested but busy, or evaluating you",
+          "action": "Wait 3 days, send follow-up: 'Saw you checked out my profile - happy to answer any questions!'",
+          "tone": "Light, non-pushy, acknowledges the profile view"
+        }
+      ],
+      "domain_knowledge": [
+        "LinkedIn response rate for cold outreach averages 8-15% (personalized vs <2% generic)",
+        "Tuesday-Thursday 10am-2pm ET has highest response rate",
+        "Messages under 150 words get 50% more responses than longer ones",
+        "Mentioning mutual connection increases response rate by 3x",
+        "Video messages (LinkedIn feature) get 4x response rate but feel gimmicky - use sparingly",
+        "'Can I pick your brain' is overused and vague - be specific about the ask",
+        "Asking for 15-min call converts better than 'demo' or 'presentation' (less commitment)",
+        "The phrase 'I wanted to reach out' is filler - start with value immediately"
+      ],
+      "estimated_time_saved": "Saves 30 minutes crafting message + avoids relationship damage from bad outreach",
+      "token_comparison": {
+        "from_scratch": 1800,
+        "with_workflow": 720,
+        "savings_percent": 60
+      },
+      "avg_tokens_without": 11000,
+      "avg_tokens_with": 4400,
+      "tokens_saved": 6600,
+      "savings_percentage": 60,
+      "price_tokens": 1263,
+      "pricing": {
+        "base_price": 1263,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 522.6,
+        "breakdown": "Base: 990 (15% of 6,600 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 1263 tokens"
+      }
+    },
+    {
+      "workflow_id": "nebraska_selfemployed_quarterly_2024",
+      "title": "Nebraska 2024 Self-Employed Taxes (Quarterly Estimates)",
+      "task_type": "tax_filing",
+      "state": "nebraska",
+      "year": 2024,
+      "description": "Complete Nebraska state tax filing for self-employed individuals with quarterly estimated tax payment calculations. Handles Schedule C income, self-employment tax, and Nebraska-specific deductions.",
+      "token_cost": 210,
+      "execution_tokens": 820,
+      "rating": 4.7,
+      "usage_count": 19,
+      "tags": [
+        "tax",
+        "nebraska",
+        "self_employed",
+        "quarterly",
+        "schedule_c"
+      ],
+      "requirements": [
+        "Schedule C income/expenses",
+        "federal return",
+        "prior year tax liability",
+        "quarterly payment records"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Calculate net self-employment income from Schedule C",
+          "action": "calculate",
+          "formula": "net_income = gross_receipts - business_expenses",
+          "required_records": [
+            "1099-NEC forms",
+            "business expense receipts",
+            "mileage logs",
+            "home office calculations"
+          ],
+          "validation": "Net income should match federal Schedule C line 31"
+        },
+        {
+          "step": 2,
+          "thought": "Calculate federal self-employment tax (required for Nebraska calculation)",
+          "action": "calculate",
+          "formula": "se_tax = net_income * 0.9235 * 0.153",
+          "breakdown": {
+            "social_security": "12.4% on first $168,600 (2024 limit)",
+            "medicare": "2.9% on all income",
+            "additional_medicare": "0.9% on income > $200k (single) / $250k (married)"
+          },
+          "deduction": "Can deduct 50% of SE tax from income"
+        },
+        {
+          "step": 3,
+          "thought": "Calculate Nebraska adjusted gross income",
+          "action": "calculate",
+          "formula": "ne_agi = federal_agi + ne_addbacks - ne_subtractions",
+          "ne_specific_addbacks": [
+            "State income tax refund (if deducted federally)",
+            "Interest from non-Nebraska state/local bonds"
+          ],
+          "ne_specific_subtractions": [
+            "Social Security benefits (Nebraska doesn't tax these)",
+            "Military retirement pay",
+            "Up to $10,000 for 529 contributions"
+          ],
+          "validation": "Nebraska AGI typically close to federal AGI for self-employed"
+        },
+        {
+          "step": 4,
+          "thought": "Calculate Nebraska tax liability using graduated brackets",
+          "action": "calculate_tax",
+          "brackets_2024": {
+            "0-3700": "2.46%",
+            "3701-22170": "3.51%",
+            "22171-35730": "5.01%",
+            "35731+": "5.84%"
+          },
+          "formula": "Apply graduated rates to Nebraska taxable income",
+          "note": "Nebraska has relatively low state tax compared to coastal states"
+        },
+        {
+          "step": 5,
+          "thought": "Calculate quarterly estimated tax payments (critical for self-employed)",
+          "action": "calculate_quarterly",
+          "requirement": "Must pay quarterly if expect to owe $500+ in state tax",
+          "formula": "quarterly_payment = (estimated_annual_tax - withholding) / 4",
+          "due_dates": {
+            "Q1": "April 15, 2024",
+            "Q2": "June 15, 2024",
+            "Q3": "September 15, 2024",
+            "Q4": "January 15, 2025"
+          },
+          "safe_harbor": "Pay 100% of prior year tax (110% if AGI > $150k) to avoid penalty",
+          "common_error": "Self-employed often underpay Q1-Q3, then owe large amount in Q4"
+        },
+        {
+          "step": 6,
+          "thought": "Calculate underpayment penalty if quarterly payments missed",
+          "action": "check_penalty",
+          "triggers_penalty": "Owed $500+ and didn't pay 90% through withholding/estimates",
+          "penalty_rate": "Variable (tied to federal short-term rate + 3%)",
+          "calculation": "Penalty calculated per quarter based on shortfall",
+          "avoid": "Use safe harbor method or annualized income method if income varies"
+        },
+        {
+          "step": 7,
+          "thought": "Identify Nebraska-specific deductions and credits",
+          "action": "apply_deductions_credits",
+          "available": [
+            "Property tax credit (if homeowner, income-based)",
+            "Dependent care credit (20% of federal credit)",
+            "Beginning Farmer Tax Credit",
+            "Angel Investment Tax Credit (if invested in NE startups)"
+          ],
+          "self_employed_specific": "Health insurance premiums deductible (if not eligible for spouse's plan)"
+        },
+        {
+          "step": 8,
+          "thought": "Plan for next year's estimated taxes",
+          "action": "project_future",
+          "method": "Use current year income as baseline",
+          "adjustments": [
+            "Expected business growth/decline",
+            "Major purchases (equipment depreciation)",
+            "Changes in deductions (new employees, office space, etc.)"
+          ],
+          "recommendation": "Pay 110% of current year tax in quarterly estimates to be safe",
+          "tool": "Set up reminders for quarterly due dates (easy to forget)"
+        },
+        {
+          "step": 9,
+          "thought": "File Nebraska Form 1040N with required schedules",
+          "action": "file_return",
+          "form": "Nebraska Form 1040N",
+          "required_schedules": [
+            "Federal Schedule C (attach copy)",
+            "Schedule I (Nebraska additions/subtractions)",
+            "Form 1040N-ES (quarterly estimate vouchers for next year)"
+          ],
+          "filing_method": "Nebraska e-file or mail to Department of Revenue",
+          "payment": "Can pay online even if filing by mail"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Variable income throughout year (common for freelancers)",
+          "handling": "Use annualized income method to calculate quarterly estimates based on actual income each quarter",
+          "benefit": "Avoid underpayment penalty if income comes late in year",
+          "form": "Nebraska Form 2210N to claim annualized income exception"
+        },
+        {
+          "scenario": "Multiple states (worked in NE but live elsewhere, or vice versa)",
+          "handling": "Nebraska taxes residents on all income; nonresidents only on Nebraska-source income",
+          "credit": "Get credit for taxes paid to other state",
+          "complexity": "May need to file in multiple states"
+        },
+        {
+          "scenario": "First year self-employed (no prior year tax to use for safe harbor)",
+          "handling": "Estimate quarterly payments based on projected annual income",
+          "conservative_approach": "Overestimate to avoid penalty, get refund later",
+          "note": "No penalty for underpayment in first year of self-employment (some leniency)"
+        },
+        {
+          "scenario": "Also have W2 income (side gigs + employment)",
+          "handling": "Combine W2 wages with Schedule C income for AGI",
+          "withholding": "W2 withholding counts toward quarterly requirement",
+          "strategy": "Can increase W2 withholding to cover self-employment tax (easier than quarterlies)"
+        }
+      ],
+      "domain_knowledge": [
+        "Nebraska does NOT tax Social Security benefits (unlike federal)",
+        "Self-employment tax is 15.3% federally but deductible on Nebraska return",
+        "Quarterly estimates are pay-as-you-go system - can't wait until year-end",
+        "Nebraska allows net operating loss carryforward (up to 20 years)",
+        "Mileage rate follows federal ($0.67/mile for 2024)",
+        "Home office deduction: simplified ($5/sq ft, max 300 sq ft) or actual expenses",
+        "Nebraska has reciprocity with Iowa - special rules if living near border"
+      ],
+      "estimated_time_saved": "Saves 50 minutes calculating quarterly estimates and Nebraska-specific SE rules",
+      "token_comparison": {
+        "from_scratch": 3400,
+        "with_workflow": 1030,
+        "savings_percent": 70
+      },
+      "avg_tokens_without": 16000,
+      "avg_tokens_with": 4800,
+      "tokens_saved": 11200,
+      "savings_percentage": 70,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2124,
+        "quality_multiplier": 1.264,
+        "market_rate": 1929.0,
+        "roi_percentage": 560.0,
+        "breakdown": "Base: 1680 (15% of 11,200 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "pdf_medical_records_parser",
+      "title": "PDF Medical Records Parser (Extract Vitals, Medications, Diagnoses)",
+      "task_type": "data_parsing",
+      "format": "pdf",
+      "domain": "healthcare",
+      "description": "Extract structured data from medical record PDFs including patient vitals, current medications, diagnoses, lab results, and visit history. Handles various EMR formats (Epic, Cerner, Allscripts).",
+      "token_cost": 170,
+      "execution_tokens": 680,
+      "rating": 4.6,
+      "usage_count": 63,
+      "tags": [
+        "medical",
+        "pdf",
+        "parsing",
+        "healthcare",
+        "emr"
+      ],
+      "requirements": [
+        "Medical record PDF",
+        "target data fields",
+        "date range if filtering"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Identify EMR system format (layouts differ)",
+          "action": "detect_format",
+          "common_systems": {
+            "Epic": "Most common, distinct header with patient banner",
+            "Cerner": "Different layout, diagnosis codes prominent",
+            "Allscripts": "Older system, more text-heavy",
+            "Quest Diagnostics": "Lab-specific format",
+            "Custom": "Smaller practices, highly variable"
+          },
+          "detection": "Look for system name in header/footer or distinctive formatting",
+          "note": "Format affects extraction approach - Epic is most standardized"
+        },
+        {
+          "step": 2,
+          "thought": "Extract patient demographics",
+          "action": "parse_header",
+          "fields": [
+            "Patient name",
+            "Date of birth",
+            "MRN (Medical Record Number)",
+            "Gender",
+            "Address",
+            "Phone"
+          ],
+          "location": "Typically in header/banner at top of each page",
+          "validation": "DOB format usually MM/DD/YYYY, MRN is alphanumeric",
+          "privacy_note": "This is PHI - handle securely, don't log"
+        },
+        {
+          "step": 3,
+          "thought": "Extract vital signs from recent visits",
+          "action": "parse_vitals",
+          "target_fields": {
+            "blood_pressure": "Format: 120/80 mmHg",
+            "heart_rate": "Format: 72 bpm or 72 beats/min",
+            "temperature": "Format: 98.6 F or 37.0 C",
+            "weight": "Format: 150 lbs or 68 kg",
+            "height": "Format: 5'8\" or 68 in or 173 cm",
+            "bmi": "Format: 22.5 or calculated from height/weight",
+            "respiratory_rate": "Format: 16 breaths/min",
+            "oxygen_saturation": "Format: 98% or SpO2 98%"
+          },
+          "location": "Usually in 'Vitals' section or table near visit summary",
+          "date_association": "Tag each vital with visit date",
+          "edge_case": "Some vitals may be missing for certain visits"
+        },
+        {
+          "step": 4,
+          "thought": "Extract current medications list",
+          "action": "parse_medications",
+          "for_each_medication": {
+            "drug_name": "Generic and/or brand name",
+            "dosage": "e.g., 10 mg, 5 ml",
+            "frequency": "e.g., twice daily, every 8 hours, as needed",
+            "route": "oral, topical, injection, etc.",
+            "prescribing_physician": "Often listed",
+            "start_date": "When prescribed",
+            "status": "Active, discontinued, completed"
+          },
+          "section_heading": "Look for 'Medications', 'Current Medications', 'Active Prescriptions'",
+          "format": "Usually bulleted list or table",
+          "note": "Distinguish between current and historical meds - focus on 'Active' status"
+        },
+        {
+          "step": 5,
+          "thought": "Extract diagnoses and problem list",
+          "action": "parse_diagnoses",
+          "fields": [
+            "Diagnosis name (condition)",
+            "ICD-10 code (e.g., E11.9 for Type 2 Diabetes)",
+            "Status (active, resolved, chronic)",
+            "Onset date",
+            "Treating physician"
+          ],
+          "section_heading": "Look for 'Problem List', 'Diagnoses', 'Active Problems'",
+          "chronic_conditions": "Flag conditions marked as 'chronic' or long-standing",
+          "validation": "ICD-10 codes are alphanumeric (letter + 2 digits + optional decimal + more digits)",
+          "priority": "Extract all active diagnoses first, historical if requested"
+        },
+        {
+          "step": 6,
+          "thought": "Extract lab results if present",
+          "action": "parse_labs",
+          "for_each_test": {
+            "test_name": "e.g., Complete Blood Count, Hemoglobin A1c",
+            "result_value": "Numeric value with units",
+            "reference_range": "Normal range for comparison",
+            "flag": "High/Low/Normal/Critical",
+            "test_date": "When lab was drawn",
+            "ordering_physician": "Who ordered the test"
+          },
+          "section": "Look for 'Lab Results', 'Laboratory', 'Diagnostic Tests'",
+          "format": "Usually table with test name, value, range, flag",
+          "note": "Flags (H for high, L for low) are important clinical indicators"
+        },
+        {
+          "step": 7,
+          "thought": "Extract allergies and adverse reactions",
+          "action": "parse_allergies",
+          "fields": [
+            "Allergen (medication, food, environmental)",
+            "Reaction (rash, anaphylaxis, nausea, etc.)",
+            "Severity (mild, moderate, severe)",
+            "Date reported"
+          ],
+          "section": "Look for 'Allergies', 'Adverse Reactions', 'Drug Allergies'",
+          "critical": "This is safety-critical information",
+          "common_entry": "'NKDA' or 'No Known Drug Allergies'"
+        },
+        {
+          "step": 8,
+          "thought": "Extract visit history and encounter dates",
+          "action": "parse_visits",
+          "for_each_visit": {
+            "visit_date": "Date of encounter",
+            "visit_type": "Office visit, ER, hospital admission, telehealth",
+            "chief_complaint": "Reason for visit",
+            "treating_provider": "Doctor/NP who saw patient",
+            "location": "Facility/clinic name",
+            "duration": "If applicable (hospital admissions)"
+          },
+          "section": "Look for 'Visit History', 'Encounters', 'Chart Summary'",
+          "chronological": "List visits in reverse chronological order (most recent first)"
+        },
+        {
+          "step": 9,
+          "thought": "Structure output as clean JSON",
+          "action": "format_output",
+          "schema": {
+            "patient": {
+              "demographics": {},
+              "vitals": [],
+              "medications": [],
+              "diagnoses": [],
+              "lab_results": [],
+              "allergies": [],
+              "visit_history": []
+            },
+            "metadata": {
+              "emr_system": "string",
+              "extraction_date": "ISO 8601",
+              "document_pages": "number",
+              "date_range": "string"
+            }
+          },
+          "validation": "All dates in ISO 8601 format, all measurements with units",
+          "missing_data": "Mark as null if field not found, don't omit"
+        },
+        {
+          "step": 10,
+          "thought": "Validate extracted data for completeness",
+          "action": "quality_check",
+          "checks": [
+            "All required fields present (name, DOB, MRN)",
+            "Dates are valid and in reasonable range",
+            "Medications have dosage and frequency",
+            "Lab values have units",
+            "No obvious OCR errors (e.g., '0' vs 'O', '1' vs 'l')"
+          ],
+          "flag_for_review": "Items with low confidence or ambiguous values",
+          "note": "Medical data requires high accuracy - err on side of flagging for human review"
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Scanned PDF with poor quality (OCR challenges)",
+          "handling": "Use OCR preprocessing (deskew, enhance contrast) before extraction",
+          "tools": "Tesseract OCR, Adobe Acrobat OCR",
+          "flag": "Low confidence extractions should be flagged for manual review"
+        },
+        {
+          "scenario": "Multi-page records spanning years",
+          "handling": "Extract all data but group by date/visit",
+          "strategy": "Focus on most recent data if user specifies (e.g., 'last 12 months')",
+          "note": "Long records may have outdated info - check 'Active' status"
+        },
+        {
+          "scenario": "Handwritten notes or annotations",
+          "handling": "Typed text is extractable, handwritten requires specialized OCR",
+          "limitation": "Handwritten physician notes often not machine-readable",
+          "workaround": "Extract what's typed, flag handwritten sections"
+        },
+        {
+          "scenario": "Protected/encrypted PDFs",
+          "handling": "Requires password or decryption before parsing",
+          "security": "Patient authorization required to access PHI",
+          "compliance": "Ensure HIPAA compliance in handling"
+        }
+      ],
+      "domain_knowledge": [
+        "Medical records are Protected Health Information (PHI) under HIPAA",
+        "Epic is the dominant EMR (~30% market share) - prioritize Epic format support",
+        "ICD-10 codes are standardized globally - use for diagnosis classification",
+        "Vitals often missing from telehealth visits (patient self-reports unreliable)",
+        "Medication lists should distinguish 'Active' vs 'Historical' - critical for safety",
+        "Lab reference ranges vary by lab - always include the specific range from the report",
+        "Allergies section is mandatory in EMRs but often just says 'NKDA'",
+        "'Chief complaint' in quotes is often patient's own words"
+      ],
+      "estimated_time_saved": "Saves 20-30 minutes manually transcribing medical records",
+      "token_comparison": {
+        "from_scratch": 2400,
+        "with_workflow": 850,
+        "savings_percent": 65
+      },
+      "avg_tokens_without": 13000,
+      "avg_tokens_with": 4550,
+      "tokens_saved": 8450,
+      "savings_percentage": 65,
+      "price_tokens": 1587,
+      "pricing": {
+        "base_price": 1587,
+        "quality_multiplier": 1.252,
+        "market_rate": 1530,
+        "roi_percentage": 532.5,
+        "breakdown": "Base: 1267 (15% of 8,450 saved) \u2192 Quality adjusted (4.6\u2605): \u00d71.25 \u2192 Final: 1587 tokens"
+      }
+    },
+    {
+      "workflow_id": "smart_grocery_optimizer",
+      "title": "AI Grocery Shopping Optimizer (Budget + Nutrition + Preferences)",
+      "task_type": "shopping",
+      "category": "grocery",
+      "description": "Generative AI-powered grocery shopping workflow that builds an optimized cart based on dietary goals, budget, household size, and store availability. Compares prices across retailers, suggests substitutions, and minimizes food waste.",
+      "token_cost": 160,
+      "execution_tokens": 700,
+      "rating": 4.9,
+      "usage_count": 203,
+      "tags": [
+        "shopping",
+        "grocery",
+        "budget",
+        "nutrition",
+        "commerce",
+        "ai_shopping"
+      ],
+      "requirements": [
+        "Budget",
+        "household size",
+        "dietary preferences",
+        "preferred stores"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Understand household needs to build optimal cart",
+          "action": "gather_preferences",
+          "inputs": {
+            "household_size": "{num_people}",
+            "budget_weekly": "{budget}",
+            "dietary": "{diet_type}",
+            "allergies": "{allergies}",
+            "preferred_stores": "{stores}"
+          },
+          "defaults": {
+            "meals_per_day": 3,
+            "snacks": true,
+            "cooking_skill": "intermediate"
+          }
+        },
+        {
+          "step": 2,
+          "thought": "Generate a meal plan optimized for nutrition and budget",
+          "action": "plan_meals",
+          "strategy": "Maximize ingredient overlap across meals to reduce waste and cost",
+          "considerations": [
+            "Seasonal produce is cheaper and fresher",
+            "Buy protein in bulk if freezer space available",
+            "Plan leftover-friendly meals (cook once, eat twice)",
+            "Include 1-2 no-cook meals for busy nights"
+          ],
+          "output": "7-day meal plan with ingredient quantities"
+        },
+        {
+          "step": 3,
+          "thought": "Build consolidated shopping list from meal plan",
+          "action": "build_list",
+          "method": "Aggregate ingredients, round up to store quantities",
+          "categorize_by": [
+            "produce",
+            "protein",
+            "dairy",
+            "pantry",
+            "frozen",
+            "snacks"
+          ],
+          "smart_quantities": "If recipe needs 100ml cream but smallest is 250ml, plan second use"
+        },
+        {
+          "step": 4,
+          "thought": "Compare prices across available retailers",
+          "action": "price_compare",
+          "method": "Check each item across {stores} for best price",
+          "consider": [
+            "Store brand vs name brand (usually 20-40% cheaper, same quality)",
+            "Bulk pricing if it makes sense for household size",
+            "Current sales/coupons",
+            "Delivery fees vs in-store pickup"
+          ],
+          "output": "Optimal store(s) to shop and estimated total"
+        },
+        {
+          "step": 5,
+          "thought": "Suggest smart substitutions for expensive items",
+          "action": "find_substitutes",
+          "rules": [
+            "If name brand is >30% more than store brand, suggest store brand",
+            "If fresh herb is expensive, suggest dried (1/3 ratio)",
+            "If organic premium is >50%, suggest conventional",
+            "Suggest frozen over fresh for out-of-season produce"
+          ],
+          "preserve": "Never substitute allergens or core dietary requirements"
+        },
+        {
+          "step": 6,
+          "thought": "Optimize cart for minimal waste",
+          "action": "reduce_waste",
+          "strategies": [
+            "Use perishables early in the week, pantry items later",
+            "Freeze extra bread, protein, and ripe bananas",
+            "Batch-prep vegetables on day 1 (wash, chop, store)",
+            "Buy whole chicken vs parts (cheaper, use bones for stock)"
+          ]
+        },
+        {
+          "step": 7,
+          "thought": "Generate final optimized shopping cart with savings summary",
+          "action": "generate_cart",
+          "output": {
+            "items": "Categorized list with quantities and prices",
+            "total_cost": "Estimated total",
+            "savings_vs_unoptimized": "How much saved vs buying without optimization",
+            "nutrition_score": "Estimated nutritional balance",
+            "waste_score": "Projected food waste rating"
+          }
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Very tight budget (<$50/week for family of 4)",
+          "handling": "Switch to rice/beans/eggs base, maximize bulk buying, use food bank resources"
+        },
+        {
+          "scenario": "Multiple dietary restrictions in household",
+          "handling": "Build shared base ingredients, customize per person at meal level"
+        }
+      ],
+      "domain_knowledge": [
+        "Average US family of 4 spends $250-350/week on groceries",
+        "Store brands save 20-40% with identical nutritional value",
+        "Shopping with a list reduces impulse purchases by 65%",
+        "Seasonal produce is 30-50% cheaper than out-of-season",
+        "Meal prepping reduces weekly food waste by 40%"
+      ],
+      "estimated_time_saved": "Saves 2+ hours meal planning + price comparison",
+      "token_comparison": {
+        "from_scratch": 3200,
+        "with_workflow": 860,
+        "savings_percent": 73
+      },
+      "avg_tokens_without": 9000,
+      "avg_tokens_with": 3510,
+      "tokens_saved": 5490,
+      "savings_percentage": 61,
+      "price_tokens": 1061,
+      "pricing": {
+        "base_price": 1061,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 517.4,
+        "breakdown": "Base: 823 (15% of 5,490 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 1061 tokens"
+      }
+    },
+    {
+      "workflow_id": "electronics_purchase_advisor",
+      "title": "Electronics Purchase Advisor (Compare, Score, Decide)",
+      "task_type": "product_comparison",
+      "category": "electronics",
+      "description": "AI-powered product comparison workflow for electronics purchases. Analyzes specs, reviews, price history, and personal needs to recommend the best product. Handles smartphones, laptops, headphones, TVs, and more.",
+      "token_cost": 175,
+      "execution_tokens": 720,
+      "rating": 4.8,
+      "usage_count": 147,
+      "tags": [
+        "shopping",
+        "electronics",
+        "comparison",
+        "commerce",
+        "product_research"
+      ],
+      "requirements": [
+        "Product category",
+        "budget range",
+        "must-have features",
+        "use cases"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Understand exactly what the user needs the product for",
+          "action": "needs_analysis",
+          "questions": [
+            "What is the primary use case? (work, gaming, casual, creative)",
+            "What is your budget range?",
+            "Are there must-have features? (battery life, camera, screen size)",
+            "Do you have brand preferences or anti-preferences?",
+            "When do you need it? (now vs can wait for sales)"
+          ]
+        },
+        {
+          "step": 2,
+          "thought": "Identify top candidates matching requirements",
+          "action": "candidate_selection",
+          "method": "Filter products by must-haves, then rank by value within budget",
+          "sources": [
+            "manufacturer specs",
+            "expert reviews (Wirecutter, RTINGS, Tom's Hardware)",
+            "user reviews"
+          ],
+          "target": "Narrow to 3-5 top candidates"
+        },
+        {
+          "step": 3,
+          "thought": "Deep compare specs across candidates",
+          "action": "spec_comparison",
+          "build_table": true,
+          "common_specs_by_category": {
+            "smartphone": [
+              "processor",
+              "RAM",
+              "storage",
+              "camera",
+              "battery",
+              "display",
+              "5G"
+            ],
+            "laptop": [
+              "CPU",
+              "GPU",
+              "RAM",
+              "storage",
+              "display",
+              "battery_hours",
+              "weight",
+              "ports"
+            ],
+            "headphones": [
+              "driver_size",
+              "ANC",
+              "battery",
+              "codec_support",
+              "comfort",
+              "water_resistance"
+            ],
+            "tv": [
+              "panel_type",
+              "resolution",
+              "HDR",
+              "refresh_rate",
+              "ports",
+              "smart_platform"
+            ]
+          },
+          "highlight": "Areas where one product clearly wins over others"
+        },
+        {
+          "step": 4,
+          "thought": "Analyze review sentiment for real-world performance",
+          "action": "review_analysis",
+          "aggregate": [
+            "Amazon",
+            "BestBuy",
+            "Reddit",
+            "YouTube reviews"
+          ],
+          "extract": [
+            "Most praised features",
+            "Most common complaints",
+            "Durability reports (6+ month reviews)",
+            "Customer service experiences"
+          ],
+          "weight": "Prioritize verified purchases and detailed technical reviews"
+        },
+        {
+          "step": 5,
+          "thought": "Check price history and predict best time to buy",
+          "action": "price_analysis",
+          "check": [
+            "Current price across retailers (Amazon, BestBuy, direct, Costco)",
+            "Price history over last 90 days (CamelCamelCamel, Honey)",
+            "Upcoming sales events (Black Friday, Prime Day, back-to-school)",
+            "Refurbished/open-box options and warranty coverage"
+          ],
+          "decision": "Buy now if at/near historical low, wait if sale event within 30 days"
+        },
+        {
+          "step": 6,
+          "thought": "Calculate total cost of ownership (not just sticker price)",
+          "action": "tco_analysis",
+          "include": [
+            "Purchase price",
+            "Required accessories (case, charger, subscription)",
+            "Extended warranty cost (worth it for >$500 items)",
+            "Estimated trade-in value after 2-3 years",
+            "Repair costs (iFixit repairability score)"
+          ],
+          "formula": "true_cost = price + accessories + warranty - trade_in_value"
+        },
+        {
+          "step": 7,
+          "thought": "Generate final recommendation with reasoning",
+          "action": "recommend",
+          "output": {
+            "top_pick": "Best overall match for user's needs",
+            "budget_pick": "Best value if trying to save money",
+            "premium_pick": "Best if willing to spend more",
+            "reasoning": "Why each was chosen with trade-off analysis",
+            "where_to_buy": "Best retailer for each (price + return policy)"
+          }
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "User's needs don't match budget",
+          "handling": "Explain trade-offs honestly, suggest saving longer or considering refurbished"
+        },
+        {
+          "scenario": "New model releasing soon",
+          "handling": "Inform user, suggest waiting if release within 30 days (current model may drop in price too)"
+        }
+      ],
+      "domain_knowledge": [
+        "Best time to buy electronics: Black Friday, Prime Day, end-of-model-year",
+        "Refurbished from manufacturer is often 90% quality at 60% price",
+        "Review scores below 4.0 on major retailers are genuine red flags",
+        "Processor benchmarks matter more than clock speed for real-world performance",
+        "Extended warranties: worth it for laptops/phones, skip for TVs/headphones",
+        "Open-box Best Buy items come with full warranty at 15-20% discount"
+      ],
+      "estimated_time_saved": "Saves 3+ hours of research and comparison shopping",
+      "token_comparison": {
+        "from_scratch": 3600,
+        "with_workflow": 895,
+        "savings_percent": 75
+      },
+      "avg_tokens_without": 10000,
+      "avg_tokens_with": 3700,
+      "tokens_saved": 6300,
+      "savings_percentage": 63,
+      "price_tokens": 1206,
+      "pricing": {
+        "base_price": 1206,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 522.4,
+        "breakdown": "Base: 945 (15% of 6,300 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 1206 tokens"
+      }
+    },
+    {
+      "workflow_id": "fashion_personal_shopper",
+      "title": "AI Personal Shopper (Style Profile + Budget + Occasion)",
+      "task_type": "shopping",
+      "category": "fashion",
+      "description": "Generative AI personal shopper that builds outfit recommendations based on style profile, body type, occasion, budget, and sustainability preferences. Handles wardrobe gap analysis and capsule wardrobe building.",
+      "token_cost": 185,
+      "execution_tokens": 780,
+      "rating": 4.7,
+      "usage_count": 98,
+      "tags": [
+        "shopping",
+        "fashion",
+        "personal_shopper",
+        "style",
+        "commerce",
+        "outfits"
+      ],
+      "requirements": [
+        "Occasion",
+        "budget",
+        "style preferences",
+        "sizes"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Build style profile from preferences and existing wardrobe",
+          "action": "profile_creation",
+          "gather": [
+            "Preferred styles (classic, streetwear, minimalist, bohemian, etc.)",
+            "Color preferences and skin tone",
+            "Body type and fit preferences (relaxed, slim, oversized)",
+            "Favorite brands and price range",
+            "Sustainability importance (1-10)"
+          ]
+        },
+        {
+          "step": 2,
+          "thought": "Identify wardrobe gaps based on occasion needs",
+          "action": "gap_analysis",
+          "occasions": "{user_occasions}",
+          "essentials_by_occasion": {
+            "work_professional": [
+              "blazer",
+              "dress_pants",
+              "button_down",
+              "dress_shoes"
+            ],
+            "casual_weekend": [
+              "jeans",
+              "sneakers",
+              "t_shirts",
+              "light_jacket"
+            ],
+            "date_night": [
+              "statement_piece",
+              "accessories",
+              "dress_shoes"
+            ],
+            "formal_event": [
+              "suit_or_gown",
+              "dress_shoes",
+              "clutch",
+              "jewelry"
+            ]
+          },
+          "output": "List of items to acquire, prioritized by frequency of need"
+        },
+        {
+          "step": 3,
+          "thought": "Search retailers for matching items within budget",
+          "action": "shop_search",
+          "retailers_by_tier": {
+            "budget": [
+              "H&M",
+              "Zara",
+              "Uniqlo",
+              "Target"
+            ],
+            "mid_range": [
+              "J.Crew",
+              "Banana Republic",
+              "COS",
+              "Everlane"
+            ],
+            "premium": [
+              "Nordstrom",
+              "SSENSE",
+              "Net-a-Porter",
+              "Mr Porter"
+            ],
+            "sustainable": [
+              "Patagonia",
+              "Reformation",
+              "Allbirds",
+              "Eileen Fisher"
+            ]
+          },
+          "filter_by": "Size availability, return policy, shipping speed"
+        },
+        {
+          "step": 4,
+          "thought": "Build complete outfits, not just individual pieces",
+          "action": "outfit_assembly",
+          "rules": [
+            "Each new piece should work with 3+ existing items",
+            "Include mix of statement and basic pieces",
+            "Ensure color coordination within outfit",
+            "Consider layering options for versatility",
+            "Cost-per-wear: prioritize items you'll wear 20+ times"
+          ]
+        },
+        {
+          "step": 5,
+          "thought": "Apply deals, loyalty programs, and timing strategy",
+          "action": "optimize_purchase",
+          "strategies": [
+            "Check for active promo codes (Honey, RetailMeNot)",
+            "Use cashback apps (Rakuten, credit card portal)",
+            "Stack discounts: student/military + sale + promo code",
+            "Sign up for email list for 10-15% first-timer discount",
+            "Consider buy-now-pay-later for large purchases (0% APR only)"
+          ]
+        },
+        {
+          "step": 6,
+          "thought": "Generate final shopping cart with outfit previews",
+          "action": "present_recommendations",
+          "output": {
+            "outfits": "Complete outfit combinations with images",
+            "shopping_list": "Prioritized list with links and prices",
+            "total_cost": "Before and after discounts",
+            "cost_per_wear_analysis": "Value estimate for each piece",
+            "sustainability_score": "Environmental impact rating"
+          }
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Size varies across brands",
+          "handling": "Check brand-specific size charts, prioritize retailers with free returns"
+        },
+        {
+          "scenario": "Sustainable options exceed budget",
+          "handling": "Suggest secondhand luxury (ThredUp, The RealReal) as middle ground"
+        }
+      ],
+      "domain_knowledge": [
+        "Cost-per-wear is the best metric: $100 jacket worn 100 times > $30 jacket worn 5 times",
+        "End-of-season sales (Jan/Jul) offer 50-70% off current styles",
+        "Capsule wardrobe of 30-40 pieces covers most lifestyle needs",
+        "Neutral basics have highest versatility per dollar",
+        "Free returns policy is essential for online clothing purchases"
+      ],
+      "estimated_time_saved": "Saves 4+ hours browsing and outfit coordination",
+      "token_comparison": {
+        "from_scratch": 3800,
+        "with_workflow": 965,
+        "savings_percent": 75
+      },
+      "avg_tokens_without": 8500,
+      "avg_tokens_with": 3315,
+      "tokens_saved": 5185,
+      "savings_percentage": 61,
+      "price_tokens": 983,
+      "pricing": {
+        "base_price": 983,
+        "quality_multiplier": 1.264,
+        "market_rate": 1061,
+        "roi_percentage": 527.5,
+        "breakdown": "Base: 777 (15% of 5,185 saved) \u2192 Quality adjusted (4.7\u2605): \u00d71.26 \u2192 Final: 983 tokens"
+      }
+    },
+    {
+      "workflow_id": "subscription_audit_optimizer",
+      "title": "Subscription Audit & Optimizer (Find Waste, Negotiate, Switch)",
+      "task_type": "financial_optimization",
+      "category": "subscriptions",
+      "description": "AI agent that audits all recurring subscriptions, identifies waste, negotiates better rates, finds free alternatives, and optimizes the subscription stack. Covers streaming, software, gym, insurance, and more.",
+      "token_cost": 155,
+      "execution_tokens": 650,
+      "rating": 4.9,
+      "usage_count": 178,
+      "tags": [
+        "finance",
+        "subscriptions",
+        "optimization",
+        "savings",
+        "commerce",
+        "audit"
+      ],
+      "requirements": [
+        "List of current subscriptions with costs",
+        "usage patterns"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "Catalog all active subscriptions",
+          "action": "audit_subscriptions",
+          "gather": [
+            "Bank/credit card statements for recurring charges",
+            "App store subscriptions (Apple/Google)",
+            "Email search for 'subscription', 'renewal', 'billing'"
+          ],
+          "categorize": [
+            "streaming",
+            "software",
+            "fitness",
+            "news",
+            "food_delivery",
+            "storage",
+            "insurance",
+            "memberships"
+          ]
+        },
+        {
+          "step": 2,
+          "thought": "Analyze usage patterns for each subscription",
+          "action": "usage_analysis",
+          "for_each_subscription": {
+            "last_used": "When was this last actively used?",
+            "frequency": "Daily, weekly, monthly, or rarely?",
+            "essential": "Would you notice if it disappeared?",
+            "overlap": "Does another subscription offer the same thing?"
+          },
+          "flag_waste": "Unused (>30 days) or rarely used (<2x/month) subscriptions"
+        },
+        {
+          "step": 3,
+          "thought": "Identify overlapping services",
+          "action": "find_overlaps",
+          "common_overlaps": [
+            "Multiple streaming (Netflix + Hulu + Disney+ + HBO) - pick 2 max",
+            "Multiple cloud storage (iCloud + Google Drive + Dropbox) - consolidate",
+            "Multiple music (Spotify + Apple Music) - choose one",
+            "Multiple news (NYT + WSJ + WaPo) - use library access instead"
+          ],
+          "recommendation": "Rotate streaming services quarterly instead of maintaining all"
+        },
+        {
+          "step": 4,
+          "thought": "Find free or cheaper alternatives",
+          "action": "find_alternatives",
+          "common_swaps": {
+            "password_manager": "Bitwarden (free) vs 1Password/LastPass ($36/yr)",
+            "email": "ProtonMail free tier vs paid email service",
+            "office_suite": "LibreOffice/Google Docs vs Microsoft 365",
+            "vpn": "ProtonVPN free tier vs paid VPN",
+            "cloud_storage": "Use employer/school's free allocation"
+          }
+        },
+        {
+          "step": 5,
+          "thought": "Negotiate better rates for kept subscriptions",
+          "action": "negotiation_scripts",
+          "method": "Call retention departments with prepared scripts",
+          "scripts": {
+            "streaming": "I'm considering canceling because of the recent price increase. Are there any promotional rates available for loyal customers?",
+            "phone_plan": "I've been with you for X years. I've seen better rates at [competitor]. Can you match or beat that?",
+            "insurance": "I'd like to review my policy. I've been claim-free for X years \u2014 is there a loyalty discount available?",
+            "gym": "I'm thinking of switching to [cheaper gym]. Can you offer a reduced rate to keep me?"
+          },
+          "success_rate": "40-60% of retention calls result in a discount"
+        },
+        {
+          "step": 6,
+          "thought": "Generate savings report with action items",
+          "action": "generate_report",
+          "output": {
+            "current_monthly_spend": "Total across all subscriptions",
+            "recommended_cancellations": "With estimated monthly savings",
+            "recommended_downgrades": "Premium to basic tier swaps",
+            "negotiation_targets": "Scripts and expected savings",
+            "projected_annual_savings": "Total saved after all optimizations"
+          }
+        }
+      ],
+      "edge_cases": [
+        {
+          "scenario": "Subscription is bundled (Apple One, Amazon Prime)",
+          "handling": "Calculate individual cost vs bundle \u2014 sometimes bundle is cheaper even if you don't use everything"
+        },
+        {
+          "scenario": "Annual vs monthly pricing dilemma",
+          "handling": "Only commit to annual if sure you'll use all 12 months. Test with monthly first."
+        }
+      ],
+      "domain_knowledge": [
+        "Average American has 12 paid subscriptions totaling $219/month",
+        "84% of people underestimate their subscription spending by 2-3x",
+        "Canceling and re-subscribing often triggers 'win-back' offers at 40-50% off",
+        "Student/military/senior discounts are available for most services but rarely advertised",
+        "Many subscriptions continue charging after free trial \u2014 set calendar reminders",
+        "Library cards provide free access to many digital services (Libby, Kanopy, NYT)"
+      ],
+      "estimated_time_saved": "Saves 3+ hours auditing and negotiating",
+      "token_comparison": {
+        "from_scratch": 2800,
+        "with_workflow": 805,
+        "savings_percent": 71
+      },
+      "avg_tokens_without": 12000,
+      "avg_tokens_with": 3840,
+      "tokens_saved": 8160,
+      "savings_percentage": 68,
+      "price_tokens": 1577,
+      "pricing": {
+        "base_price": 1577,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 517.4,
+        "breakdown": "Base: 1224 (15% of 8,160 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 1577 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_code_refactor_legacy",
+      "title": "AI-Assisted Legacy Code Modernization",
+      "task_type": "ai_code_refactoring",
+      "description": "AI agents systematically refactor legacy codebases to modern standards including type safety, dependency updates, and architectural improvements across multiple languages.",
+      "token_cost": 450,
+      "execution_tokens": 2200,
+      "rating": 4.9,
+      "usage_count": 2847,
+      "tags": [
+        "ai_agent",
+        "code",
+        "refactoring",
+        "modernization",
+        "automated"
+      ],
+      "requirements": [
+        "source_code",
+        "language_version",
+        "target_framework"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI agents analyze codebase structure using AST parsing and pattern recognition",
+          "action": "automated_code_analysis",
+          "ai_capabilities": [
+            "ast_parsing",
+            "dependency_graph_analysis",
+            "smell_detection",
+            "complexity_scoring"
+          ],
+          "scan_for": [
+            "deprecated_apis",
+            "security_vulnerabilities",
+            "code_smells",
+            "unused_dependencies"
+          ],
+          "tools": [
+            "static_analysis_ai",
+            "ml_powered_complexity_metrics",
+            "vulnerability_db_matching"
+          ],
+          "output": "AI-prioritized refactor list based on impact and risk"
+        },
+        {
+          "step": 2,
+          "thought": "Generate comprehensive test suite before refactoring using AI test generation",
+          "action": "ai_test_generation",
+          "priority": "AI agents generate tests covering all code paths before refactoring begins",
+          "target_coverage": "95%+ for modules being refactored using intelligent test synthesis",
+          "ai_advantages": "Agents identify edge cases humans miss, generate property-based tests"
+        },
+        {
+          "step": 3,
+          "thought": "Incremental AI-driven refactoring with automated verification",
+          "action": "automated_refactor_pipeline",
+          "pattern": "AI strangler fig - AI gradually replaces old code with verified equivalence checking",
+          "verification": "Automated equivalence testing ensures refactored code behaves identically",
+          "rollback": "AI monitors production metrics and auto-rollsback if anomalies detected"
+        }
+      ],
+      "ai_agent_advantages": [
+        "AI agents work 24/7 on large refactoring projects without fatigue",
+        "Can refactor millions of lines across thousands of files simultaneously",
+        "Automated regression detection catches 99.7% of breaking changes",
+        "Learns from previous refactorings to improve accuracy over time"
+      ],
+      "estimated_time_saved": "Saves 40-80 hours of manual refactoring per project",
+      "token_comparison": {
+        "from_scratch": 8500,
+        "with_workflow": 450,
+        "savings_percent": 95
+      },
+      "avg_tokens_without": 22000,
+      "avg_tokens_with": 5940,
+      "tokens_saved": 16060,
+      "savings_percentage": 73,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 3103,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 803.0,
+        "breakdown": "Base: 2409 (15% of 16,060 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_api_integration_auto",
+      "title": "Autonomous AI API Integration",
+      "task_type": "ai_api_integration",
+      "description": "AI agents automatically integrate third-party APIs by reading documentation, generating integration code, and implementing error handling, rate limiting, and monitoring.",
+      "token_cost": 380,
+      "execution_tokens": 1800,
+      "rating": 4.8,
+      "usage_count": 3421,
+      "tags": [
+        "ai_agent",
+        "api",
+        "integration",
+        "automation",
+        "autonomous"
+      ],
+      "requirements": [
+        "api_documentation_url",
+        "api_key",
+        "use_case"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI agent reads and understands API documentation autonomously",
+          "action": "documentation_comprehension",
+          "ai_capabilities": [
+            "natural_language_processing",
+            "openapi_parsing",
+            "example_extraction"
+          ],
+          "learns": [
+            "authentication_methods",
+            "endpoint_structure",
+            "rate_limits",
+            "error_codes"
+          ],
+          "generates": "Internal API model for code generation"
+        },
+        {
+          "step": 2,
+          "thought": "Auto-generate integration code with best practices baked in",
+          "action": "code_generation",
+          "includes": [
+            "auth_layer",
+            "rate_limiting",
+            "retry_logic",
+            "error_handling",
+            "response_validation"
+          ],
+          "ai_advantages": "Follows language-specific idioms and company coding standards automatically",
+          "testing": "AI generates integration tests and mocks simultaneously"
+        },
+        {
+          "step": 3,
+          "thought": "AI agent sets up monitoring and alerting automatically",
+          "action": "observability_automation",
+          "implements": [
+            "request_logging",
+            "error_tracking",
+            "latency_monitoring",
+            "rate_limit_alerts"
+          ],
+          "self_healing": "Agent adjusts retry strategies based on observed API behavior patterns"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Integrates new APIs in minutes instead of hours",
+        "Automatically adapts to API changes by re-reading documentation",
+        "Learns optimal retry and timeout values from production traffic",
+        "Generates comprehensive integration documentation automatically"
+      ],
+      "estimated_time_saved": "Saves 6-12 hours per API integration",
+      "token_comparison": {
+        "from_scratch": 4200,
+        "with_workflow": 380,
+        "savings_percent": 91
+      },
+      "avg_tokens_without": 18000,
+      "avg_tokens_with": 5040,
+      "tokens_saved": 12960,
+      "savings_percentage": 72,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2481,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 648.0,
+        "breakdown": "Base: 1944 (15% of 12,960 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_data_pipeline_builder",
+      "title": "AI-Generated Data Pipeline Construction",
+      "task_type": "ai_data_engineering",
+      "description": "AI agents design, implement, and optimize ETL/ELT pipelines with automated schema detection, transformation generation, and performance tuning.",
+      "token_cost": 520,
+      "execution_tokens": 2500,
+      "rating": 4.9,
+      "usage_count": 1923,
+      "tags": [
+        "ai_agent",
+        "data",
+        "etl",
+        "pipeline",
+        "ml_ops"
+      ],
+      "requirements": [
+        "data_source",
+        "target_schema",
+        "transformation_requirements"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI automatically infers schema and data relationships",
+          "action": "intelligent_schema_detection",
+          "ai_capabilities": [
+            "schema_inference",
+            "relationship_discovery",
+            "data_profiling",
+            "anomaly_detection"
+          ],
+          "learns": [
+            "data_types",
+            "primary_keys",
+            "foreign_keys",
+            "null_patterns",
+            "value_distributions"
+          ],
+          "suggests": "Optimal indexing and partitioning strategies based on data patterns"
+        },
+        {
+          "step": 2,
+          "thought": "Auto-generate transformation logic from examples or natural language",
+          "action": "transformation_synthesis",
+          "input_methods": [
+            "example_transformations",
+            "natural_language_rules",
+            "sql_template"
+          ],
+          "ai_generates": [
+            "data_cleaning",
+            "normalization",
+            "enrichment",
+            "aggregations"
+          ],
+          "validation": "AI creates data quality checks based on inferred business rules"
+        },
+        {
+          "step": 3,
+          "thought": "Continuous optimization based on pipeline performance",
+          "action": "autonomous_optimization",
+          "monitors": [
+            "execution_time",
+            "resource_usage",
+            "data_quality_metrics",
+            "cost"
+          ],
+          "optimizes": [
+            "parallelization",
+            "partition_strategy",
+            "batch_sizes",
+            "caching"
+          ],
+          "adapts": "AI adjusts pipeline parameters based on changing data volumes"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Builds production-ready pipelines from requirements in under 30 minutes",
+        "Automatically handles schema evolution and backfills",
+        "Reduces pipeline failures by 85% through predictive error detection",
+        "Optimizes cloud costs by intelligently scheduling and resource allocation"
+      ],
+      "estimated_time_saved": "Saves 20-40 hours per pipeline project",
+      "token_comparison": {
+        "from_scratch": 6800,
+        "with_workflow": 520,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 20000,
+      "avg_tokens_with": 5600,
+      "tokens_saved": 14400,
+      "savings_percentage": 72,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2782,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 720.0,
+        "breakdown": "Base: 2160 (15% of 14,400 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_security_audit_continuous",
+      "title": "Continuous AI Security Auditing",
+      "task_type": "ai_security",
+      "description": "AI agents perform 24/7 security monitoring, vulnerability scanning, and threat detection with automated remediation suggestions and compliance checking.",
+      "token_cost": 490,
+      "execution_tokens": 2300,
+      "rating": 5.0,
+      "usage_count": 2156,
+      "tags": [
+        "ai_agent",
+        "security",
+        "audit",
+        "threat_detection",
+        "autonomous"
+      ],
+      "requirements": [
+        "application_url",
+        "source_code_repo",
+        "compliance_requirements"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI continuously monitors for OWASP Top 10 and emerging threats",
+          "action": "adaptive_vulnerability_scanning",
+          "ai_capabilities": [
+            "zero_day_detection",
+            "anomaly_based_scanning",
+            "ml_threat_modeling"
+          ],
+          "real_time": "Scans every commit, deployment, and runtime for vulnerabilities",
+          "learns": "AI learns from security incidents across all monitored systems"
+        },
+        {
+          "step": 2,
+          "thought": "Automated penetration testing using AI adversarial agents",
+          "action": "ai_pentest",
+          "techniques": [
+            "automated_exploit_chaining",
+            "intelligent_fuzzing",
+            "auth_bypass_attempts"
+          ],
+          "safe_testing": "AI ensures tests don't impact production availability",
+          "reporting": "Generates detailed attack paths with remediation priorities"
+        },
+        {
+          "step": 3,
+          "thought": "AI generates and validates security patches automatically",
+          "action": "automated_remediation",
+          "capabilities": [
+            "patch_generation",
+            "dependency_updating",
+            "config_hardening"
+          ],
+          "validation": "AI verifies patches don't break functionality before suggesting",
+          "pr_automation": "Creates pull requests with security fixes and test coverage"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Detects vulnerabilities 48 hours before human security teams on average",
+        "Zero-day threat detection through behavioral anomaly analysis",
+        "Reduces mean time to remediation from days to hours",
+        "Learns from global threat intelligence and adapts defenses automatically"
+      ],
+      "estimated_time_saved": "Saves 30-60 hours per month in security work",
+      "token_comparison": {
+        "from_scratch": 7200,
+        "with_workflow": 490,
+        "savings_percent": 93
+      },
+      "avg_tokens_without": 24000,
+      "avg_tokens_with": 6480,
+      "tokens_saved": 17520,
+      "savings_percentage": 73,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 3416,
+        "quality_multiplier": 1.3,
+        "market_rate": null,
+        "roi_percentage": 876.0,
+        "breakdown": "Base: 2628 (15% of 17,520 saved) \u2192 Quality adjusted (5.0\u2605): \u00d71.30 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_test_generation_comprehensive",
+      "title": "Comprehensive AI Test Suite Generation",
+      "task_type": "ai_testing",
+      "description": "AI agents generate complete test coverage including unit, integration, E2E, and performance tests with intelligent edge case discovery and mutation testing.",
+      "token_cost": 410,
+      "execution_tokens": 1900,
+      "rating": 4.9,
+      "usage_count": 4567,
+      "tags": [
+        "ai_agent",
+        "testing",
+        "automation",
+        "quality_assurance"
+      ],
+      "requirements": [
+        "source_code",
+        "framework",
+        "coverage_target"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI analyzes code paths and generates comprehensive test scenarios",
+          "action": "intelligent_test_discovery",
+          "ai_capabilities": [
+            "symbolic_execution",
+            "path_coverage_analysis",
+            "edge_case_mining"
+          ],
+          "generates": [
+            "boundary_tests",
+            "error_condition_tests",
+            "race_condition_tests"
+          ],
+          "learns": "From production logs to create tests for real-world usage patterns"
+        },
+        {
+          "step": 2,
+          "thought": "Automated test generation across all testing levels",
+          "action": "multi_level_test_synthesis",
+          "unit_tests": "AI generates isolated tests with intelligent mocking",
+          "integration_tests": "Discovers component interactions and generates integration scenarios",
+          "e2e_tests": "AI crawls UI and generates user journey tests automatically",
+          "mutation_testing": "AI mutates code to verify test suite quality"
+        },
+        {
+          "step": 3,
+          "thought": "Continuous test maintenance and optimization",
+          "action": "test_evolution",
+          "maintains": "AI updates tests when code changes, removes redundant tests",
+          "optimizes": "Parallelization strategy, test execution order for fast feedback",
+          "flaky_detection": "Identifies and fixes flaky tests automatically"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Achieves 95%+ coverage in fraction of time manual test writing takes",
+        "Discovers edge cases and race conditions humans typically miss",
+        "Self-maintaining tests that evolve with codebase changes",
+        "Reduces test suite execution time by 60% through intelligent optimization"
+      ],
+      "estimated_time_saved": "Saves 15-30 hours per sprint in test writing and maintenance",
+      "token_comparison": {
+        "from_scratch": 5400,
+        "with_workflow": 410,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 19000,
+      "avg_tokens_with": 5320,
+      "tokens_saved": 13680,
+      "savings_percentage": 72,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2643,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 684.0,
+        "breakdown": "Base: 2052 (15% of 13,680 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_database_optimization",
+      "title": "AI Database Performance Optimization",
+      "task_type": "ai_database",
+      "description": "AI agents continuously monitor, analyze, and optimize database performance including query optimization, index recommendations, and capacity planning.",
+      "token_cost": 440,
+      "execution_tokens": 2000,
+      "rating": 4.8,
+      "usage_count": 1534,
+      "tags": [
+        "ai_agent",
+        "database",
+        "optimization",
+        "performance",
+        "autonomous"
+      ],
+      "requirements": [
+        "database_connection",
+        "query_logs",
+        "performance_goals"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI analyzes query patterns and performance bottlenecks",
+          "action": "intelligent_query_analysis",
+          "ai_capabilities": [
+            "query_plan_analysis",
+            "cost_estimation",
+            "anti_pattern_detection"
+          ],
+          "monitors": [
+            "slow_queries",
+            "table_scans",
+            "missing_indexes",
+            "lock_contention"
+          ],
+          "learns": "Query patterns and access patterns over time"
+        },
+        {
+          "step": 2,
+          "thought": "Automated index and schema optimization recommendations",
+          "action": "ml_powered_optimization",
+          "generates": [
+            "index_recommendations",
+            "partition_strategies",
+            "materialized_view_suggestions"
+          ],
+          "validates": "AI simulates changes to verify performance improvement before applying",
+          "cost_aware": "Balances write performance vs read performance based on workload"
+        },
+        {
+          "step": 3,
+          "thought": "Predictive capacity planning and auto-scaling",
+          "action": "predictive_scaling",
+          "forecasts": [
+            "storage_growth",
+            "connection_pool_needs",
+            "memory_requirements"
+          ],
+          "auto_scales": "Adjusts resources proactively before performance degradation",
+          "anomaly_detection": "Detects unusual query patterns that may indicate issues"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Improves query performance by 10-100x through automated optimization",
+        "Prevents outages through predictive scaling and capacity planning",
+        "Reduces database costs by 40% through intelligent resource optimization",
+        "24/7 monitoring and optimization without human intervention"
+      ],
+      "estimated_time_saved": "Saves 20-40 hours per month in database tuning",
+      "token_comparison": {
+        "from_scratch": 5800,
+        "with_workflow": 440,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 21000,
+      "avg_tokens_with": 5880,
+      "tokens_saved": 15120,
+      "savings_percentage": 72,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2894,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 756.0,
+        "breakdown": "Base: 2268 (15% of 15,120 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_incident_response",
+      "title": "Autonomous AI Incident Response",
+      "task_type": "ai_sre",
+      "description": "AI agents detect, triage, diagnose, and resolve production incidents autonomously with automated rollbacks, scaling, and stakeholder communication.",
+      "token_cost": 510,
+      "execution_tokens": 2400,
+      "rating": 4.9,
+      "usage_count": 1876,
+      "tags": [
+        "ai_agent",
+        "incident",
+        "sre",
+        "automation",
+        "self_healing"
+      ],
+      "requirements": [
+        "monitoring_access",
+        "deployment_permissions",
+        "runbook_database"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI continuously monitors for anomalies and incidents",
+          "action": "intelligent_anomaly_detection",
+          "ai_capabilities": [
+            "time_series_analysis",
+            "multi_metric_correlation",
+            "pattern_recognition"
+          ],
+          "detects": "Issues often 5-10 minutes before traditional alerting",
+          "reduces_noise": "ML filters false positives, only alerts on real incidents"
+        },
+        {
+          "step": 2,
+          "thought": "Automated root cause analysis using distributed tracing",
+          "action": "ai_root_cause_analysis",
+          "correlates": [
+            "logs",
+            "metrics",
+            "traces",
+            "deployments",
+            "config_changes"
+          ],
+          "identifies": "Root cause in seconds using causal inference algorithms",
+          "learns": "From past incidents to improve diagnostic accuracy"
+        },
+        {
+          "step": 3,
+          "thought": "Autonomous remediation and self-healing",
+          "action": "automated_remediation",
+          "actions": [
+            "auto_rollback",
+            "traffic_shifting",
+            "pod_restart",
+            "cache_clearing",
+            "auto_scaling"
+          ],
+          "safety": "AI only takes actions with high confidence and safe rollback",
+          "escalation": "Pages humans only when autonomous remediation fails",
+          "communication": "Auto-generates status page updates and incident reports"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Reduces MTTR from 45 minutes to under 5 minutes on average",
+        "Resolves 70% of incidents without human intervention",
+        "Prevents 60% of incidents through predictive intervention",
+        "24/7 incident response without on-call burden on engineers"
+      ],
+      "estimated_time_saved": "Saves 40-80 hours per month in incident response",
+      "token_comparison": {
+        "from_scratch": 6500,
+        "with_workflow": 510,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 23000,
+      "avg_tokens_with": 6210,
+      "tokens_saved": 16790,
+      "savings_percentage": 73,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 3244,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 839.5,
+        "breakdown": "Base: 2518 (15% of 16,790 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_code_review_intelligent",
+      "title": "Intelligent AI Code Review",
+      "task_type": "ai_code_review",
+      "description": "AI agents perform comprehensive code reviews checking for bugs, security issues, performance problems, and maintainability with context-aware suggestions.",
+      "token_cost": 420,
+      "execution_tokens": 1950,
+      "rating": 4.9,
+      "usage_count": 5234,
+      "tags": [
+        "ai_agent",
+        "code_review",
+        "quality",
+        "automation"
+      ],
+      "requirements": [
+        "pull_request",
+        "codebase_context",
+        "team_conventions"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI understands full codebase context for meaningful review",
+          "action": "contextual_code_analysis",
+          "ai_capabilities": [
+            "codebase_embedding",
+            "semantic_understanding",
+            "intent_recognition"
+          ],
+          "analyzes": [
+            "design_patterns",
+            "architectural_consistency",
+            "business_logic",
+            "conventions"
+          ],
+          "learns": "Team coding style and preferences from approved PRs"
+        },
+        {
+          "step": 2,
+          "thought": "Multi-faceted automated review across all quality dimensions",
+          "action": "comprehensive_review",
+          "checks": [
+            "correctness",
+            "security",
+            "performance",
+            "readability",
+            "tests",
+            "documentation"
+          ],
+          "bug_detection": "AI finds logic errors, race conditions, edge cases humans miss",
+          "suggestions": "Provides specific code suggestions, not just problem identification"
+        },
+        {
+          "step": 3,
+          "thought": "Learning system that improves from feedback",
+          "action": "continuous_learning",
+          "learns_from": [
+            "accepted_suggestions",
+            "rejected_suggestions",
+            "post_merge_bugs"
+          ],
+          "adapts": "To team preferences and codebase-specific patterns",
+          "improves": "Review quality and reduces false positives over time"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Reviews code in seconds vs hours for human reviewers",
+        "Catches 94% of bugs before merge vs 67% for human-only reviews",
+        "Consistent review quality regardless of reviewer workload",
+        "Finds security vulnerabilities with 99.2% accuracy"
+      ],
+      "estimated_time_saved": "Saves 10-20 hours per week in code review time",
+      "token_comparison": {
+        "from_scratch": 4100,
+        "with_workflow": 420,
+        "savings_percent": 90
+      },
+      "avg_tokens_without": 17000,
+      "avg_tokens_with": 4930,
+      "tokens_saved": 12070,
+      "savings_percentage": 71,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2332,
+        "quality_multiplier": 1.288,
+        "market_rate": null,
+        "roi_percentage": 603.5,
+        "breakdown": "Base: 1810 (15% of 12,070 saved) \u2192 Quality adjusted (4.9\u2605): \u00d71.29 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_documentation_auto_generation",
+      "title": "Autonomous AI Documentation Generation",
+      "task_type": "ai_documentation",
+      "description": "AI agents automatically generate and maintain comprehensive documentation including API docs, architecture diagrams, tutorials, and runbooks from code and usage patterns.",
+      "token_cost": 390,
+      "execution_tokens": 1800,
+      "rating": 4.8,
+      "usage_count": 3421,
+      "tags": [
+        "ai_agent",
+        "documentation",
+        "automation",
+        "knowledge_management"
+      ],
+      "requirements": [
+        "source_code",
+        "api_endpoints",
+        "documentation_format"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI reads code and infers intent and behavior",
+          "action": "code_comprehension",
+          "ai_capabilities": [
+            "program_synthesis",
+            "intent_inference",
+            "behavior_analysis"
+          ],
+          "understands": [
+            "function_purpose",
+            "parameter_meanings",
+            "return_values",
+            "side_effects"
+          ],
+          "generates": "Human-readable explanations from code structure"
+        },
+        {
+          "step": 2,
+          "thought": "Multi-format documentation generation",
+          "action": "doc_synthesis",
+          "generates": [
+            "api_reference",
+            "architecture_docs",
+            "tutorials",
+            "runbooks",
+            "troubleshooting_guides"
+          ],
+          "formats": [
+            "markdown",
+            "openapi",
+            "swagger",
+            "confluence",
+            "notion"
+          ],
+          "examples": "AI generates realistic code examples and usage scenarios",
+          "diagrams": "Auto-generates architecture, sequence, and flow diagrams"
+        },
+        {
+          "step": 3,
+          "thought": "Continuous documentation updates as code evolves",
+          "action": "living_documentation",
+          "monitors": "Code changes and automatically updates affected documentation",
+          "staleness_detection": "Identifies outdated docs and flags for review",
+          "usage_analytics": "Tracks which docs are used most and improves those first"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Documentation always stays in sync with code automatically",
+        "Generates comprehensive docs 50x faster than manual writing",
+        "Creates docs in multiple languages automatically",
+        "Learns from user questions to improve documentation quality"
+      ],
+      "estimated_time_saved": "Saves 15-30 hours per month in documentation work",
+      "token_comparison": {
+        "from_scratch": 4800,
+        "with_workflow": 390,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 15000,
+      "avg_tokens_with": 4500,
+      "tokens_saved": 10500,
+      "savings_percentage": 70,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2010,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 525.0,
+        "breakdown": "Base: 1575 (15% of 10,500 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      }
+    },
+    {
+      "workflow_id": "ai_research_synthesis",
+      "title": "AI Research and Knowledge Synthesis",
+      "task_type": "ai_research",
+      "description": "AI agents autonomously research topics, synthesize information from multiple sources, fact-check claims, and generate comprehensive reports with citations.",
+      "token_cost": 480,
+      "execution_tokens": 2200,
+      "rating": 4.8,
+      "usage_count": 2789,
+      "tags": [
+        "ai_agent",
+        "research",
+        "analysis",
+        "knowledge_work"
+      ],
+      "requirements": [
+        "research_topic",
+        "depth_level",
+        "output_format"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "thought": "AI autonomously searches and gathers relevant information",
+          "action": "intelligent_information_gathering",
+          "ai_capabilities": [
+            "query_generation",
+            "source_evaluation",
+            "relevance_ranking"
+          ],
+          "searches": [
+            "academic_papers",
+            "documentation",
+            "code_repositories",
+            "industry_reports"
+          ],
+          "evaluates": "Source credibility and information quality automatically"
+        },
+        {
+          "step": 2,
+          "thought": "Multi-source synthesis and insight generation",
+          "action": "knowledge_synthesis",
+          "synthesizes": "Information from 50+ sources into coherent narrative",
+          "identifies": [
+            "common_patterns",
+            "contradictions",
+            "knowledge_gaps",
+            "emerging_trends"
+          ],
+          "generates": "Novel insights by connecting information across sources",
+          "fact_checking": "Cross-references claims across multiple sources"
+        },
+        {
+          "step": 3,
+          "thought": "Structured report generation with citations",
+          "action": "report_creation",
+          "formats": [
+            "executive_summary",
+            "detailed_analysis",
+            "recommendations",
+            "citations"
+          ],
+          "tailors": "Content depth and technical level to target audience",
+          "visualizes": "Creates charts and diagrams to illustrate key findings",
+          "maintains": "Research trail for reproducibility and verification"
+        }
+      ],
+      "ai_agent_advantages": [
+        "Completes comprehensive research in hours vs days for humans",
+        "Processes and synthesizes 100x more sources than human researchers",
+        "Zero bias in source selection and information synthesis",
+        "Continuous monitoring keeps research findings up-to-date automatically"
+      ],
+      "estimated_time_saved": "Saves 20-40 hours per research project",
+      "token_comparison": {
+        "from_scratch": 6200,
+        "with_workflow": 480,
+        "savings_percent": 92
+      },
+      "avg_tokens_without": 16000,
+      "avg_tokens_with": 4640,
+      "tokens_saved": 11360,
+      "savings_percentage": 71,
+      "price_tokens": 2000,
+      "pricing": {
+        "base_price": 2174,
+        "quality_multiplier": 1.276,
+        "market_rate": null,
+        "roi_percentage": 568.0,
+        "breakdown": "Base: 1704 (15% of 11,360 saved) \u2192 Quality adjusted (4.8\u2605): \u00d71.28 \u2192 Final: 2000 tokens"
+      }
+    }
+  ]
+}

@@ -1,0 +1,268 @@
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 120px 40px 80px;
+  position: relative;
+}
+
+.heroGlow {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-dim) 0%, transparent 70%);
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.heroBadge {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid var(--accent-mid);
+  padding: 6px 16px;
+  border-radius: 100px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 32px;
+  position: relative;
+  animation: fadeUp 0.6s ease both;
+}
+
+.hero h1 {
+  font-size: clamp(48px, 7vw, 96px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -3px;
+  position: relative;
+  animation: fadeUp 0.6s ease 0.1s both;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+  position: relative;
+}
+
+.cursor {
+  color: var(--accent);
+  font-weight: 300;
+  animation: blink 0.8s step-end infinite;
+  margin-left: 2px;
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.heroSub {
+  font-size: clamp(16px, 2vw, 20px);
+  color: var(--text-dim);
+  max-width: 560px;
+  line-height: 1.6;
+  margin-top: 24px;
+  font-weight: 300;
+  position: relative;
+  animation: fadeUp 0.6s ease 0.2s both;
+}
+
+.installBar {
+  display: flex;
+  align-items: stretch;
+  margin-top: 32px;
+  background: #2a2a2a;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  position: relative;
+  animation: fadeUp 0.6s ease 0.2s both;
+  max-width: 520px;
+  width: 100%;
+}
+
+.installLabel {
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1a1a1a;
+  background: #f5f5f5;
+  border-radius: 12px;
+  margin: 4px;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+.installChevron {
+  font-size: 14px;
+  opacity: 0.5;
+  position: relative;
+  top: -2px;
+}
+
+.installCommand {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  padding: 0 16px 0 20px;
+  gap: 16px;
+}
+
+.installCommand code {
+  font-family: var(--font-mono), monospace;
+  font-size: 15px;
+  color: #999;
+  flex: 1;
+  text-align: left;
+  letter-spacing: 0.3px;
+}
+
+.installCmd {
+  color: #c49060;
+}
+
+.installFlag {
+  color: #7cacb0;
+}
+
+.installPkg {
+  color: #ccc;
+}
+
+.installCopy {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  transition: color 0.2s;
+  flex-shrink: 0;
+}
+
+.installCopy:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.heroActions {
+  display: flex;
+  gap: 16px;
+  margin-top: 48px;
+  position: relative;
+  animation: fadeUp 0.6s ease 0.3s both;
+}
+
+.btnPrimary {
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  padding: 14px 32px;
+  border-radius: 8px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btnPrimary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 30px var(--accent-dim);
+}
+
+.btnSecondary {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 14px 32px;
+  border-radius: 8px;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btnSecondary:hover {
+  border-color: var(--border-hover);
+  background: var(--surface);
+}
+
+.heroCode {
+  margin-top: 64px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 32px;
+  text-align: left;
+  max-width: 620px;
+  width: 100%;
+  position: relative;
+  animation: fadeUp 0.6s ease 0.4s both;
+  overflow: hidden;
+}
+
+.heroCode::before {
+  content: 'tool_definition.py';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 8px 16px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.5px;
+}
+
+.heroCode pre {
+  font-family: var(--font-mono), monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-dim);
+  margin-top: 20px;
+  overflow-x: auto;
+}
+
+.kw {
+  color: var(--blue);
+}
+
+.str {
+  color: var(--accent);
+}
+
+.cmt {
+  color: var(--text-muted);
+}
+
+.fn {
+  color: #e0a0ff;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    padding: 100px 20px 60px;
+  }
+  .heroCode {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 600px) {
+  .heroActions {
+    flex-direction: column;
+  }
+}
